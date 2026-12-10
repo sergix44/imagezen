@@ -25,6 +25,14 @@ class Imagick implements Driver
     }
 
     /**
+     * The extension exposes ImageMagick 6 and 7 through the same API, but some arguments changed meaning in 7.
+     */
+    public function isImageMagick7(): bool
+    {
+        return ImagickBackend::getVersion()['versionNumber'] >= 0x700;
+    }
+
+    /**
      * @param  Alteration  $alteration
      * @param  Image  $image
      * @return mixed

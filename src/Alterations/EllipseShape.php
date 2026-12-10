@@ -25,7 +25,7 @@ class EllipseShape extends Alteration implements GdAlteration, ImagickAlteration
     private int $y;
     private ?Closure $callback;
 
-    public function __construct(int $width, int $height, int $x, int $y, Closure $callback = null)
+    public function __construct(int $width, int $height, int $x, int $y, ?Closure $callback = null)
     {
         $this->width = $width;
         $this->height = $height;

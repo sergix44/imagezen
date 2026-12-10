@@ -36,7 +36,7 @@ class WriteTextFit extends AbstractText
 
         $boxText = $text->getBox();
         while (!$boxText->getSize()->fitsInto($this->size)) {
-            $text->size($text->size - 0.2);
+            $text->size($text->size - 1);
             $boxText = $text->getBox();
         }
 
@@ -65,7 +65,7 @@ class WriteTextFit extends AbstractText
 
         $boxText = $text->getBox();
         while (!$boxText->getSize()->fitsInto($this->size)) {
-            $text->size($text->size - 0.2);
+            $text->size($text->size - 1);
             $boxText = $text->getBox();
         }
 

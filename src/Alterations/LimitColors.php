@@ -60,26 +60,25 @@ class LimitColors extends Alteration implements GdAlteration, ImagickAlteration
 
     public function applyWithImagick(Image $image): null
     {
+        $driver = $image->getDriver();
+        if (!($driver instanceof Imagick)) {
+            throw new RuntimeException('Invalid driver for this alteration');
+        }
+
         $size = $image->getSize();
 
-        // build 2 color alpha mask from original alpha
+        // build 2 color alpha mask from original alpha: only fully transparent pixels stay transparent
         $alpha = clone $image->getCore();
-        $alpha->separateImageChannel(\Imagick::CHANNEL_ALPHA);
-        $alpha->transparentPaintImage('#ffffff', 0, 0, false);
-        $alpha->separateImageChannel(\Imagick::CHANNEL_ALPHA);
-        $alpha->negateImage(false);
+        $alpha->setImageAlphaChannel(\Imagick::ALPHACHANNEL_EXTRACT);
+        $alpha->thresholdImage(0);
 
         if ($this->matte === null) {
-            $image->getCore()->quantizeImage($this->count, \Imagick::COLORSPACE_RGB, 0, false, false);
+            $this->quantize($driver, $image->getCore());
             $image->getCore()->compositeImage($alpha, \Imagick::COMPOSITE_COPYOPACITY, 0, 0);
 
             return null;
         }
 
-        $driver = $image->getDriver();
-        if (!($driver instanceof Imagick)) {
-            throw new RuntimeException('Invalid driver for this alteration');
-        }
         $matte = $driver->parseColor($this->matte)->getPixel();
 
         // create matte image
@@ -87,7 +86,7 @@ class LimitColors extends Alteration implements GdAlteration, ImagickAlteration
         $canvas->newImage($size->width, $size->height, $matte, 'png');
 
         // lower colors of original and copy to matte
-        $image->getCore()->quantizeImage($this->count, \Imagick::COLORSPACE_RGB, 0, false, false);
+        $this->quantize($driver, $image->getCore());
         $canvas->compositeImage($image->getCore(), \Imagick::COMPOSITE_DEFAULT, 0, 0);
 
         // copy new alpha to canvas
@@ -97,5 +96,14 @@ class LimitColors extends Alteration implements GdAlteration, ImagickAlteration
         $this->replaceCore($image, $canvas);
 
         return null;
+    }
+
+    private function quantize(Imagick $driver, \Imagick $core): void
+    {
+        // the extension passes the dither flag through: ImageMagick 6 reads it as a boolean,
+        // ImageMagick 7 as a dither method, where false (undefined) still dithers
+        $noDither = $driver->isImageMagick7() ? \Imagick::DITHERMETHOD_NO : false;
+
+        $core->quantizeImage($this->count, \Imagick::COLORSPACE_RGB, 0, $noDither, false);
     }
 }

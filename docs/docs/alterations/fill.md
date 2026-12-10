@@ -12,8 +12,10 @@ Fill the image with a given color or image.
 ## Parameters
 
 - `SergiX44\ImageZen\Draws\Color|SergiX44\ImageZen\Image $filling`: The color or image to use for filling
-- `?int $x`: The x-coordinate of the top-left point
-- `?int $y`: The y-coordinate of the top-left point
+- `?int $x`: The x-coordinate to start a flood fill from, which fills only the connected area of the same color
+- `?int $y`: The y-coordinate to start a flood fill from
+
+Without `$x` and `$y` the whole image is filled.
 
 
 ## Returns

@@ -219,8 +219,8 @@ trait DefaultAlterations
      * Fill the image with a given color or image.
      *
      * @param Color|Image $filling The color or image to use for filling
-     * @param int|null $x The x-coordinate of the top-left point
-     * @param int|null $y The y-coordinate of the top-left point
+     * @param int|null $x The x-coordinate to start a flood fill from, which fills only the connected area of the same color
+     * @param int|null $y The y-coordinate to start a flood fill from
      * @return Image
      */
     public function fill(Color|Image $filling, ?int $x = null, ?int $y = null): Image
@@ -241,7 +241,7 @@ trait DefaultAlterations
      */
     public function fit(
         int $width,
-        int $height = null,
+        ?int $height = null,
         ?Closure $constraints = null,
         Position $position = Position::CENTER
     ): Image {
@@ -295,7 +295,7 @@ trait DefaultAlterations
      * @param Closure|null $callback A callback that is passed an instance of SergiX44\ImageZen\Constraints
      * @return Image
      */
-    public function heighten(int $height, Closure $callback = null): Image
+    public function heighten(int $height, ?Closure $callback = null): Image
     {
         $this->alterate(__FUNCTION__, $height, $callback);
 
@@ -522,7 +522,7 @@ trait DefaultAlterations
         ?int $height,
         Position $anchor = Position::CENTER,
         bool $relative = false,
-        Color $background = null
+        ?Color $background = null
     ): Image {
         $this->alterate(__FUNCTION__, $width, $height, $anchor, $relative, $background ?? Color::transparent());
 

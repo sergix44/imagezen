@@ -4,9 +4,16 @@
 
 use SapientPro\ImageComparator\ImageComparator;
 
-expect()->extend('imageSimilarTo', function ($expected, $threshold = 99) {
+// Perceptual hash only: compare() also weighs the average RGB, which ignores alpha
+// and scores identical transparent images as different.
+// Each of the 64 hash bits is worth 1.5625%: the default of 96 tolerates 2 bits flipped by
+// rendering differences between GD/ImageMagick versions.
+expect()->extend('imageSimilarTo', function ($expected, $threshold = 96) {
     $imageComparator = new ImageComparator();
-    $similarity = $imageComparator->compare($expected, $this->value);
+    $similarity = $imageComparator->compareHashStrings(
+        $imageComparator->convertHashToBinaryString($imageComparator->hashImage($expected)),
+        $imageComparator->convertHashToBinaryString($imageComparator->hashImage($this->value)),
+    );
     expect($similarity)->toBeGreaterThanOrEqual(
         $threshold,
         "Images are not similar enough (expected: $threshold, actual: $similarity)."

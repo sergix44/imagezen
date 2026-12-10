@@ -36,10 +36,10 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
             }
             foreach ($text->getMultiLineBoxes() as $lineBox) {
                 $image->rectangle(
-                    $x + $bgOffset,
-                    $bgY - $bgOffset,
-                    $x + $lineBox->upperRight->x - $bgOffset,
-                    $bgY + $lineBox->upperRight->y + $bgOffset,
+                    (int) ($x + $bgOffset),
+                    (int) ($bgY - $bgOffset),
+                    (int) ($x + $lineBox->upperRight->x - $bgOffset),
+                    (int) ($bgY + $lineBox->upperRight->y + $bgOffset),
                     fn (Rectangle $r) => $r->background($text->background)->border(0)
                 );
                 $bgY -= $box->upperRight->y - ($text->getPointSize() * 0.72) - $interlinePixels;

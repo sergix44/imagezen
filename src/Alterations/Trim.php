@@ -161,8 +161,9 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration
         // add border to trim specific color
         $trimmed->borderImage($driver->parseColor($color)->getPixel(), 1, 1);
 
-        // trim image
-        $trimmed->trimImage(65850 / 100 * $this->tolerance);
+        // trim image, ImageMagick 7 matches colours √2 times farther apart than 6 for the same fuzz
+        $fuzz = 65850 / 100 * $this->tolerance;
+        $trimmed->trimImage($driver->isImageMagick7() ? $fuzz * M_SQRT1_2 : $fuzz);
 
         // get coordinates of trim
         $imagePage = $trimmed->getImagePage();

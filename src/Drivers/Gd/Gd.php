@@ -116,13 +116,7 @@ class Gd implements Driver
 
     public function clear(?Image $image = null, ?object $raw = null): void
     {
-        if ($image !== null) {
-            imagedestroy($image->getCore());
-        }
-
-        if ($raw instanceof GdImage) {
-            imagedestroy($raw);
-        }
+        // Nothing to do: PHP frees a GdImage once it is no longer referenced.
     }
 
     public function clone(Image $image): GdImage
