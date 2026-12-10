@@ -111,7 +111,7 @@ class Size
      * @param int|null $width
      * @param Closure|null $callback
      */
-    private function resizeWidth(?int $width, Closure $callback = null): void
+    private function resizeWidth(?int $width, ?Closure $callback = null): void
     {
         if ($width === null) {
             return;
@@ -149,7 +149,7 @@ class Size
      * @param int|null $height
      * @param Closure|null $callback
      */
-    private function resizeHeight(?int $height, Closure $callback = null): void
+    private function resizeHeight(?int $height, ?Closure $callback = null): void
     {
         if ($height === null) {
             return;
@@ -329,7 +329,7 @@ class Size
      * @param Closure|null $callback
      * @return Constraint
      */
-    private function getConstraint(Closure $callback = null): Constraint
+    private function getConstraint(?Closure $callback = null): Constraint
     {
         $constraint = new Constraint(clone $this);
 

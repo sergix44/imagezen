@@ -15,18 +15,18 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "ext-fileinfo": "*",
-        "guzzlehttp/psr7": "^2.6"
+        "guzzlehttp/psr7": "^2.6 || ^3.0"
     },
     "suggest": {
         "ext-gd": "To use GD library based image processing.",
         "ext-imagick": "To use Imagick based image processing."
     },
     "require-dev": {
-        "friendsofphp/php-cs-fixer": "^3.13",
-        "sapientpro/image-comparator": "^1.0",
-        "pestphp/pest": "^2.29"
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "pestphp/pest": "^4.0 || ^5.0",
+        "sapientpro/image-comparator": "1.4.0"
     },
     "autoload": {
         "psr-4": {
@@ -40,7 +40,7 @@
     },
     "scripts": {
         "test": "vendor/bin/pest",
-        "test-coverage": "vendor/bin/pest --coverage",
+        "test-coverage": "vendor/bin/pest --coverage --coverage-html build/coverage --coverage-clover build/logs/clover.xml",
         "format": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --allow-risky=yes"
     },
     "config": {

@@ -23,7 +23,7 @@ abstract class Shape
         return $this->borderWidth > 0;
     }
 
-    public function border(int $width, Color $color = null): self
+    public function border(int $width, ?Color $color = null): self
     {
         $this->borderWidth = $width;
         $this->borderColor = $color ?? Color::black();

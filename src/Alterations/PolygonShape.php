@@ -74,7 +74,7 @@ class PolygonShape extends Alteration implements GdAlteration, ImagickAlteration
         if ($polygon->hasBorder()) {
             $color = $driver->parseColor($polygon->getBorderColor());
             imagesetthickness($image->getCore(), $polygon->getBorderWidth());
-            imagepolygon($image->getCore(), $this->points, (int) (count($this->points) / 2), $color->getInt());
+            imagepolygon($image->getCore(), $this->points, $color->getInt());
         }
 
         return null;

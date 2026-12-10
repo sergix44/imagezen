@@ -31,7 +31,7 @@ composer require sergix44/imagezen
 ```
 
 :::info
-ImageZen requires PHP 8.2 or higher.
+ImageZen requires PHP 8.3 or higher.
 :::
 
 ## Basic Usage

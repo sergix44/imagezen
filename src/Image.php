@@ -79,7 +79,7 @@ class Image
      * @param Backend $backend The backend to use, default is GD.
      * @return Image
      */
-    public static function canvas(int $width, int $height, Color $color = null, Backend $backend = Backend::GD): self
+    public static function canvas(int $width, int $height, ?Color $color = null, Backend $backend = Backend::GD): self
     {
         $image = $backend->getDriver()->newImage($width, $height, $color ?? Color::transparent());
 
