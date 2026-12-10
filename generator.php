@@ -129,7 +129,7 @@ foreach ($availableMethods as $key => $method) {
     }
 
     if (empty($paramsList)) {
-        $paramsList = '<i>This method has no parameters.</i>';
+        $paramsList = '_This method has no parameters._';
     }
 
     $markdown = <<<MARKDOWN
