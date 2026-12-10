@@ -14,7 +14,8 @@
             <guid>https://your-docusaurus-test-site.com/imagezen/blog/hello-world</guid>
             <pubDate>Sat, 16 Sep 2023 00:00:00 GMT</pubDate>
             <description><![CDATA[👋]]></description>
-            <content:encoded><![CDATA[<p>👋</p>]]></content:encoded>
+            <content:encoded><![CDATA[<p>👋</p>
+]]></content:encoded>
             <category>hello</category>
             <category>imagezen</category>
         </item>

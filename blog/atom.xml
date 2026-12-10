@@ -13,7 +13,8 @@
         <link href="https://your-docusaurus-test-site.com/imagezen/blog/hello-world"/>
         <updated>2023-09-16T00:00:00.000Z</updated>
         <summary type="html"><![CDATA[👋]]></summary>
-        <content type="html"><![CDATA[<p>👋</p>]]></content>
+        <content type="html"><![CDATA[<p>👋</p>
+]]></content>
         <author>
             <name>Sergio B.</name>
             <uri>https://github.com/sergix44</uri>

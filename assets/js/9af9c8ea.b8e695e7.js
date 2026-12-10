@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkdocs)?globalThis.webpackChunkdocs:globalThis.webpackChunkdocs=[]).push([[9801],{7180(a){a.exports=JSON.parse('{"tags":[{"label":"hello","permalink":"/imagezen/blog/tags/hello","count":1},{"label":"imagezen","permalink":"/imagezen/blog/tags/imagezen","count":1}]}')}}]);

@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkdocs)?globalThis.webpackChunkdocs:globalThis.webpackChunkdocs=[]).push([[3521],{6093(e){e.exports=JSON.parse('{"authors":[{"name":"Sergio B.","title":"Developer","url":"https://github.com/sergix44","imageURL":"https://github.com/sergix44.png","key":"sergio","page":null,"count":1}]}')}}]);
