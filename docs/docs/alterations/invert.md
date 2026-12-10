@@ -11,7 +11,7 @@ Invert the colors of the image.
 
 ## Parameters
 
-<i>This method has no parameters.</i>
+_This method has no parameters._
 
 ## Returns
 

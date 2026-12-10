@@ -11,7 +11,7 @@ Convert the image to grayscale.
 
 ## Parameters
 
-<i>This method has no parameters.</i>
+_This method has no parameters._
 
 ## Returns
 

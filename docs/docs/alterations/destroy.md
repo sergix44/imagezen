@@ -11,7 +11,7 @@ Clear the image from memory, after this the image is no longer usable.
 
 ## Parameters
 
-<i>This method has no parameters.</i>
+_This method has no parameters._
 
 ## Returns
 

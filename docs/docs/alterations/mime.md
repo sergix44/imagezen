@@ -11,7 +11,7 @@ Get the image mime type.
 
 ## Parameters
 
-<i>This method has no parameters.</i>
+_This method has no parameters._
 
 ## Returns
 

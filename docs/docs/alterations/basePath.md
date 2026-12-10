@@ -11,7 +11,7 @@ Get the image path if it was loaded from a file.
 
 ## Parameters
 
-<i>This method has no parameters.</i>
+_This method has no parameters._
 
 ## Returns
 
