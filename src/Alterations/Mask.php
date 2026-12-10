@@ -2,15 +2,21 @@
 
 namespace SergiX44\ImageZen\Alterations;
 
+use Jcupitt\Vips\Interpretation;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Draws\Color;
 use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\Vips;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Mask extends Alteration implements GdAlteration, ImagickAlteration
+class Mask extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'mask';
 
     public function __construct(
@@ -109,5 +115,19 @@ class Mask extends Alteration implements GdAlteration, ImagickAlteration
         }
 
         return $mask;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $mask = Vips::normalize($this->getMask($image->getSize())->getCore());
+
+        // the transparency of the mask, or its brightness
+        $coverage = $this->withAlpha
+            ? $mask->extract_band(3)
+            : $mask->extract_band(0, ['n' => 3])->colourspace(Interpretation::B_W);
+
+        $this->replaceCore($image, $this->vipsMultiplyAlpha($this->vipsCore($image), $coverage));
+
+        return null;
     }
 }

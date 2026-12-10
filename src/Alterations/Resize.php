@@ -7,11 +7,14 @@ use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Gd\GdEditCore;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Resize extends Alteration implements GdAlteration, ImagickAlteration
+class Resize extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     use GdEditCore;
+    use VipsEditCore;
 
     public static string $id = 'resize';
 
@@ -55,6 +58,14 @@ class Resize extends Alteration implements GdAlteration, ImagickAlteration
             $this->constraints
         );
         $image->getCore()->scaleImage($resized->getWidth(), $resized->getHeight());
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $resized = $image->getSize()->resize($this->width, $this->height, $this->constraints);
+        $this->replaceCore($image, $this->vipsResize($this->vipsCore($image), $resized->getWidth(), $resized->getHeight()));
 
         return null;
     }

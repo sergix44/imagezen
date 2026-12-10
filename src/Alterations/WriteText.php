@@ -8,6 +8,7 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdText;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickText;
+use SergiX44\ImageZen\Drivers\Vips\VipsText;
 use SergiX44\ImageZen\Image;
 
 class WriteText extends AbstractText
@@ -58,6 +59,18 @@ class WriteText extends AbstractText
         }
 
         $this->writeWithImagick($image, $text, $driver, $x, $y);
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $text = new VipsText($this->text);
+        if ($this->callback instanceof Closure) {
+            call_user_func($this->callback, $text);
+        }
+
+        $this->writeWithVips($image, $text, $this->x, $this->y);
 
         return null;
     }

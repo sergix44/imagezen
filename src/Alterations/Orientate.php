@@ -4,10 +4,14 @@ namespace SergiX44\ImageZen\Alterations;
 
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Orientate extends Alteration implements GdAlteration
+class Orientate extends Alteration implements GdAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'orientate';
 
     public function apply(Image $image): void
@@ -31,6 +35,13 @@ class Orientate extends Alteration implements GdAlteration
     public function applyWithGd(Image $image): null
     {
         $this->apply($image);
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $this->replaceCore($image, $this->vipsCore($image)->autorot());
 
         return null;
     }

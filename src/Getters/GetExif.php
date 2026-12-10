@@ -6,9 +6,10 @@ use RuntimeException;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
 use SergiX44\ImageZen\Image;
 
-class GetExif extends Alteration implements GdAlteration, ImagickAlteration
+class GetExif extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     public static string $id = 'exif';
 
@@ -38,6 +39,11 @@ class GetExif extends Alteration implements GdAlteration, ImagickAlteration
     }
 
     public function applyWithImagick(Image $image): mixed
+    {
+        return $this->getExif($image);
+    }
+
+    public function applyWithVips(Image $image): mixed
     {
         return $this->getExif($image);
     }

@@ -21,10 +21,12 @@
     },
     "suggest": {
         "ext-gd": "To use GD library based image processing.",
-        "ext-imagick": "To use Imagick based image processing."
+        "ext-imagick": "To use Imagick based image processing.",
+        "jcupitt/vips": "To use libvips based image processing, it needs ext-ffi and the libvips library."
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95",
+        "jcupitt/vips": "^2.5",
         "pestphp/pest": "^4.0 || ^5.0",
         "sapientpro/image-comparator": "1.4.0"
     },

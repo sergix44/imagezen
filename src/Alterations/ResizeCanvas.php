@@ -8,10 +8,14 @@ use SergiX44\ImageZen\Draws\Position;
 use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class ResizeCanvas extends Alteration implements GdAlteration, ImagickAlteration
+class ResizeCanvas extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'resizeCanvas';
 
     public function __construct(
@@ -119,5 +123,16 @@ class ResizeCanvas extends Alteration implements GdAlteration, ImagickAlteration
         }
 
         return [$canvas, $endX, $startX, $startWidth, $endY, $startY, $startHeight];
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        [$canvas, $endX, $startX, $startWidth, $endY, $startY, $startHeight] = $this->getCanvas($image);
+
+        // the image replaces the background where it lands, so it keeps its own transparency
+        $core = $this->vipsCore($image)->crop($startX, $startY, $startWidth, $startHeight);
+        $this->replaceCore($image, $canvas->insert($core, $endX, $endY));
+
+        return null;
     }
 }

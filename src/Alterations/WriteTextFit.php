@@ -9,6 +9,7 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdText;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickText;
+use SergiX44\ImageZen\Drivers\Vips\VipsText;
 use SergiX44\ImageZen\Image;
 
 class WriteTextFit extends AbstractText
@@ -75,6 +76,30 @@ class WriteTextFit extends AbstractText
             $driver,
             $this->size->pivot->x,
             $this->size->pivot->y,
+        );
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): mixed
+    {
+        $text = new VipsText($this->text);
+        if ($this->callback instanceof Closure) {
+            call_user_func($this->callback, $text);
+        }
+
+        $boxText = $text->getBox();
+        while (!$boxText->getSize()->fitsInto($this->size)) {
+            $text->size($text->size - 1);
+            $boxText = $text->getBox();
+        }
+
+        // the text starts from the baseline, put the top of the box on the pivot
+        $this->writeWithVips(
+            $image,
+            $text,
+            $this->size->pivot->x,
+            $this->size->pivot->y + $text->layout()->baseline,
         );
 
         return null;

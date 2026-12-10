@@ -12,8 +12,8 @@ lightweight, and it's focused on doing one thing and doing it well: image manipu
 ImageZen is a refactored fork of the popular [Intervention Image](https://github.com/intervention/image) library, it's
 fully compatible with PHP 8 and named arguments. It also has some new features and improvements.
 
-- **Driver Switch**: You can easily switch between GD and Imagick drivers, ImageZen will take care of converting from
-  one to another. See [Driver Switching](/docs/supported-formats#switching-backends-on-the-fly) for more information.
+- **Driver Switch**: You can easily switch between GD, Imagick and libvips drivers, ImageZen will take care of
+  converting from one to another. See [Driver Switching](/docs/supported-formats#switching-backends-on-the-fly) for more information.
 - **Extensible**: ImageZen is designed to be extended and customised, so you can easily add your own image manipulation
   functionality. See [Extend](/docs/extend) for more information.
 - **Fast**: Some alteration has been refactored to be faster than the original library.

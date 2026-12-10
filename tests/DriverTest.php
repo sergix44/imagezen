@@ -9,18 +9,6 @@ use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Circle;
 use SergiX44\ImageZen\Shapes\Ellipse;
 
-function prepare($instance, string $name, Backend $driver, string $ext = 'png'): array
-{
-    if (!$driver->getDriver()->isAvailable()) {
-        $instance->markTestSkipped("{$driver->name()} is not available.");
-    }
-
-    $out = __DIR__."/Tmp/{$driver->name()}/$name.$ext";
-    $expected = __DIR__."/Images/{$driver->name()}/$name.$ext";
-
-    return [$out, $expected];
-}
-
 it('can create an empty canvas', function ($driver) {
     [$out, $expected] = prepare($this, 'empty_canvas', $driver);
 
@@ -630,13 +618,13 @@ it('can output an image as base64 with png', function ($driver, $file) {
 it('can output an image as base64 with jpg', function ($driver, $file) {
     prepare($this, '_', $driver);
     $b64 = Image::make($file, $driver)->base64(\SergiX44\ImageZen\Format::JPG);
-    expect($b64)->toStartWith('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ');
+    expect($b64)->toStartWith('data:image/jpeg;base64,/9j/');
 })->with('drivers', 'tile');
 
 it('it can load a data uri string', function ($driver, $file) {
     prepare($this, '_', $driver);
     $b64 = Image::make($file, $driver)->base64(\SergiX44\ImageZen\Format::JPG);
-    expect($b64)->toStartWith('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ');
+    expect($b64)->toStartWith('data:image/jpeg;base64,/9j/');
 
     $image = Image::make($b64, $driver);
     expect($image->width())->toBe(16)->and($image->height())->toBe(16);

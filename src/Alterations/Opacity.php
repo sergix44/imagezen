@@ -3,13 +3,18 @@
 namespace SergiX44\ImageZen\Alterations;
 
 use InvalidArgumentException;
+use Jcupitt\Vips\BandFormat;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Opacity extends Alteration implements GdAlteration, ImagickAlteration
+class Opacity extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'opacity';
 
     protected int $transparency;
@@ -37,6 +42,14 @@ class Opacity extends Alteration implements GdAlteration, ImagickAlteration
     {
         $opacity = $this->transparency > 0 ? (100 / $this->transparency) : 1000;
         $image->getCore()->evaluateImage(\Imagick::EVALUATE_DIVIDE, $opacity, \Imagick::CHANNEL_ALPHA);
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $alpha = [1, 1, 1, $this->transparency / 100];
+        $this->replaceCore($image, $this->vipsCore($image)->linear($alpha, 0)->cast(BandFormat::UCHAR));
 
         return null;
     }

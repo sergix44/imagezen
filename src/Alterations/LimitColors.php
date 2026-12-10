@@ -2,6 +2,7 @@
 
 namespace SergiX44\ImageZen\Alterations;
 
+use Jcupitt\Vips\BandFormat;
 use RuntimeException;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Draws\Color;
@@ -9,10 +10,16 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\MedianCut;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsColor;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class LimitColors extends Alteration implements GdAlteration, ImagickAlteration
+class LimitColors extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'limitColors';
 
     public function __construct(
@@ -105,5 +112,27 @@ class LimitColors extends Alteration implements GdAlteration, ImagickAlteration
         $noDither = $driver->isImageMagick7() ? \Imagick::DITHERMETHOD_NO : false;
 
         $core->quantizeImage($this->count, \Imagick::COLORSPACE_RGB, 0, $noDither, false);
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $core = $this->vipsCore($image);
+
+        // only fully transparent pixels stay transparent
+        $alpha = $core->extract_band(3)->more(0);
+
+        $colors = $this->matte === null
+            ? $core->extract_band(0, ['n' => 3])
+            : $core->flatten(['background' => array_slice((new VipsColor($this->matte))->getInk(), 0, 3)]);
+        $colors = $colors->cast(BandFormat::UCHAR);
+
+        // as in GD, more colours than a palette holds leave the image as it is
+        if ($this->count <= 256) {
+            $colors = MedianCut::quantize($colors, max(1, $this->count));
+        }
+
+        $this->replaceCore($image, $colors->bandjoin($alpha));
+
+        return null;
     }
 }

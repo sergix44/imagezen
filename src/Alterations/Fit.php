@@ -9,11 +9,14 @@ use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Gd\GdEditCore;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Fit extends Alteration implements GdAlteration, ImagickAlteration
+class Fit extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     use GdEditCore;
+    use VipsEditCore;
 
     public static string $id = 'fit';
 
@@ -79,5 +82,21 @@ class Fit extends Alteration implements GdAlteration, ImagickAlteration
         $resized = $resized->resize($this->width, $this->height, $this->constraints);
 
         return [$cropped, $resized];
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        [$cropped, $resized] = $this->calculateSize($image);
+
+        $core = $this->vipsCore($image)->crop(
+            $cropped->pivot->x,
+            $cropped->pivot->y,
+            $cropped->getWidth(),
+            $cropped->getHeight()
+        );
+
+        $this->replaceCore($image, $this->vipsResize($core, $resized->getWidth(), $resized->getHeight()));
+
+        return null;
     }
 }

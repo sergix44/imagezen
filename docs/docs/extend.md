@@ -47,6 +47,7 @@ The available driver interfaces are:
 
 - `SergiX44\ImageZen\Drivers\Gd\GdAlteration`
 - `SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration`
+- `SergiX44\ImageZen\Drivers\Vips\VipsAlteration`
 
 Here an example of how a `myInvert` alteration can be implemented:
 
@@ -54,9 +55,10 @@ Here an example of how a `myInvert` alteration can be implemented:
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
 use SergiX44\ImageZen\Image;
 
-class MyInvert extends Alteration implements GdAlteration, ImagickAlteration
+class MyInvert extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     public static string $id = 'myInvert';
     
@@ -77,11 +79,19 @@ class MyInvert extends Alteration implements GdAlteration, ImagickAlteration
         $image->getCore()->negateImage(false, \Imagick::CHANNEL_ALL - \Imagick::CHANNEL_ALPHA);
         return null;
     }
+
+    public function applyWithVips(Image $image): null
+    {
+        // libvips images are immutable: build a new one and replace the core with it, for example:
+        $core = $image->getCore();
+        $inverted = $core->extract_band(0, ['n' => 3])->invert()->bandjoin($core->extract_band(3));
+        $this->replaceCore($image, $inverted->cast(\Jcupitt\Vips\BandFormat::UCHAR));
+        return null;
+    }
 }
 ```
 
-You can just implement the driver interface that you need if you are not going to use the other one, is not mandatory
-to implement both.
+You can just implement the driver interfaces that you need, it is not mandatory to implement all of them.
 
 The $id property is used to identify the alteration, and must be unique, if you try to register an alteration with an
 id that is already registered, an exception will be thrown.

@@ -9,12 +9,17 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsColor;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Ellipse;
 use SergiX44\ImageZen\Shapes\Shape;
 
-class EllipseShape extends Alteration implements GdAlteration, ImagickAlteration
+class EllipseShape extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'ellipse';
 
     public static string $shape = Ellipse::class;
@@ -91,6 +96,23 @@ class EllipseShape extends Alteration implements GdAlteration, ImagickAlteration
         $circle->ellipse($this->x, $this->y, $this->width / 2, $this->height / 2, 0, 360);
 
         $image->getCore()->drawImage($circle);
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $shape = $this->getShape();
+
+        $this->vipsDrawSvg($image, sprintf(
+            '<ellipse cx="%d" cy="%d" rx="%.1F" ry="%.1F" %s %s/>',
+            $this->x,
+            $this->y,
+            $this->width / 2,
+            $this->height / 2,
+            (new VipsColor($shape->getBackground()))->toSvg('fill'),
+            $this->vipsSvgBorder($shape)
+        ));
 
         return null;
     }

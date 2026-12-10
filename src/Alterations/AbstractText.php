@@ -2,6 +2,8 @@
 
 namespace SergiX44\ImageZen\Alterations;
 
+use Jcupitt\Vips\BlendMode;
+use Jcupitt\Vips\Image as VipsImage;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Draws\Position;
 use SergiX44\ImageZen\Drivers\Driver;
@@ -9,11 +11,16 @@ use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Gd\GdText;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickText;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
+use SergiX44\ImageZen\Drivers\Vips\VipsText;
 use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Rectangle;
 
-abstract class AbstractText extends Alteration implements GdAlteration, ImagickAlteration
+abstract class AbstractText extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public function writeWithGd(Image $image, GdText $text, Driver $driver, int $x, int $y): void
     {
         $color = $driver->parseColor($text->color);
@@ -347,5 +354,82 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
         }
 
         $image->getCore()->annotateImage($draw, $x, $y, $text->angle * (-1), $text->text);
+    }
+
+    public function writeWithVips(Image $image, VipsText $text, int $x, int $y): void
+    {
+        $layout = $text->layout();
+
+        // room around the block for the stroke and the shadow
+        $stroke = (int) ceil($text->stroke ?? 0);
+        $pad = $stroke + max(abs($text->shadowX), abs($text->shadowY));
+        $width = $layout->width + 2 * $pad;
+        $height = $layout->height + 2 * $pad;
+        $mask = $layout->mask->embed($pad, $pad, $width, $height);
+
+        $layers = [];
+
+        if ($text->background !== null) {
+            $area = VipsImage::black($width, $height);
+            foreach ($layout->lines as [$left, $top, $lineWidth, $lineHeight]) {
+                $area = $area->draw_rect([255], $left + $pad, $top + $pad, $lineWidth, $lineHeight, ['fill' => true]);
+            }
+            $layers[] = $this->vipsPaint($area, $text->background);
+        }
+
+        if ($text->hasShadow()) {
+            $shadow = $layout->mask->embed($pad + $text->shadowX, $pad + $text->shadowY, $width, $height);
+            $layers[] = $this->vipsPaint($shadow, $text->shadowColor);
+        }
+
+        if ($stroke > 0) {
+            // taking the strongest coverage around each pixel grows the glyphs by the stroke width
+            $window = 2 * $stroke + 1;
+            $layers[] = $this->vipsPaint($mask->rank($window, $window, $window * $window - 1), $text->strokeColor);
+        }
+
+        $layers[] = $this->vipsPaint($mask, $text->color);
+
+        $block = array_shift($layers);
+        if ($layers !== []) {
+            $block = $block->composite($layers, array_fill(0, count($layers), BlendMode::OVER));
+        }
+
+        // as in GD: the first baseline starts at x,y, unless an alignment or an angle anchors a corner of the box
+        if ($text->align === Position::TOP_LEFT && $text->angle === 0) {
+            [$anchorX, $anchorY] = [0, $layout->baseline];
+        } else {
+            [$anchorX, $anchorY] = match ($text->align) {
+                Position::TOP, Position::TOP_MIDDLE => [$layout->width / 2, 0],
+                Position::RIGHT, Position::TOP_RIGHT => [$layout->width, 0],
+                Position::CENTER, Position::CENTER_MIDDLE => [$layout->width / 2, $layout->height / 2],
+                Position::CENTER_LEFT => [0, $layout->height / 2],
+                Position::CENTER_RIGHT => [$layout->width, $layout->height / 2],
+                Position::BOTTOM, Position::BOTTOM_MIDDLE => [$layout->width / 2, $layout->height],
+                Position::BOTTOM_LEFT => [0, $layout->height],
+                Position::BOTTOM_RIGHT => [$layout->width, $layout->height],
+                Position::LEFT, Position::TOP_LEFT => [0, 0],
+            };
+        }
+        $anchorX += $pad;
+        $anchorY += $pad;
+
+        if ($text->angle !== 0) {
+            // libvips turns clockwise, text angles go counter-clockwise
+            $angle = -$text->angle;
+            $block = $this->vipsPremultiplied($block, fn (VipsImage $premultiplied) => $premultiplied->rotate($angle));
+
+            // the rotated block keeps in its offsets where its origin went
+            $radians = deg2rad($angle);
+            [$anchorX, $anchorY] = [
+                $anchorX * cos($radians) - $anchorY * sin($radians) + $block->xoffset,
+                $anchorX * sin($radians) + $anchorY * cos($radians) + $block->yoffset,
+            ];
+        }
+
+        $this->replaceCore($image, $this->vipsCore($image)->composite2($block, BlendMode::OVER, [
+            'x' => (int) round($x - $anchorX),
+            'y' => (int) round($y - $anchorY),
+        ]));
     }
 }
