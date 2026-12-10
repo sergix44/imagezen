@@ -5,7 +5,7 @@ _modified_: true
 # `basePath()`
 
 ```php
-->basePath(): string
+->basePath(): ?string
 ```
 Get the image path if it was loaded from a file.
 

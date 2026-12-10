@@ -32,7 +32,7 @@ $stream = Image::make('path/to/image.jpg')
     ->stream(\SergiX44\ImageZen\Format::PNG); // save the image as PNG
     
 $stream = Image::make('path/to/image.jpg')
-    ->stream(\SergiX44\ImageZen\Format::\SergiX44\ImageZen\JPG, 50); // save the image as JPG with a quality of 50
+    ->stream(\SergiX44\ImageZen\Format::JPG, 50); // save the image as JPG with a quality of 50
 
 
 ```

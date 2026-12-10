@@ -15,7 +15,7 @@ _This method has no parameters._
 
 ## Returns
 
-`string`: The image mime type
+`string`: The mime type of the format the image was loaded from, image/png for a canvas
 
 ## Example
 

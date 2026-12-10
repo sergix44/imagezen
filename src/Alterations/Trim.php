@@ -50,7 +50,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration, VipsAl
         // search upper part of image for colors to trim away
         if (in_array(Position::TOP, $this->borders, true)) {
 
-            for ($y = 0; $y < ceil($size->height / 2); $y++) {
+            for ($y = 0; $y < $size->height; $y++) {
                 for ($x = 0; $x < $size->width; $x++) {
 
                     $checkColor = $image->pickColor($x, $y);
@@ -74,7 +74,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration, VipsAl
 
         // search left part of image for colors to trim away
         if (in_array(Position::LEFT, $this->borders, true)) {
-            for ($x = 0; $x < ceil($size->width / 2); $x++) {
+            for ($x = 0; $x < $size->width; $x++) {
                 for ($y = $topY; $y < $size->height; $y++) {
 
                     $checkColor = $image->pickColor($x, $y);
@@ -99,7 +99,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration, VipsAl
         // search lower part of image for colors to trim away
         if (in_array(Position::BOTTOM, $this->borders, true)) {
 
-            for ($y = ($size->height - 1); $y >= floor($size->height / 2) - 1; $y--) {
+            for ($y = $size->height - 1; $y >= $topY; $y--) {
                 for ($x = $topX; $x < $size->width; $x++) {
 
                     $checkColor = $image->pickColor($x, $y);
@@ -124,7 +124,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration, VipsAl
         // search right part of image for colors to trim away
         if (in_array(Position::RIGHT, $this->borders, true)) {
 
-            for ($x = ($size->width - 1); $x >= floor($size->width / 2) - 1; $x--) {
+            for ($x = $size->width - 1; $x >= $topX; $x--) {
                 for ($y = $topY; $y < $bottomY; $y++) {
 
                     $checkColor = $image->pickColor($x, $y);

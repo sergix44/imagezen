@@ -5,7 +5,7 @@ _modified_: true
 # `make()`
 
 ```php
-->make(GdImage|Imagick|Jcupitt\Vips\Image|string $image, [SergiX44\ImageZen\Backend $driver = SergiX44\ImageZen\Backend::GD]): self
+->make(GdImage|Imagick|Jcupitt\Vips\Image|string $image, [SergiX44\ImageZen\Backend $driver = SergiX44\ImageZen\Backend::GD]): SergiX44\ImageZen\Image
 ```
 Initialize a new Image instance from a file path or a resource.
 

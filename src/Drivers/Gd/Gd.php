@@ -101,7 +101,7 @@ class Gd implements Driver
             Format::GIF => imagegif($image->getCore(), $path),
             Format::BMP => imagebmp($image->getCore(), $path, $quality === 0),
             Format::AVIF => imageavif($image->getCore(), $path, $quality),
-            default => throw new FormatNotSupportedException()
+            default => throw new FormatNotSupportedException(strtoupper($format->name()).' format is not supported by GD.'),
         };
     }
 

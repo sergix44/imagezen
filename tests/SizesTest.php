@@ -1,6 +1,7 @@
 <?php
 
 use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Drivers\Gd\GdText;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickText;
 use SergiX44\ImageZen\Drivers\Vips\VipsText;
@@ -30,3 +31,10 @@ it('gets the same text sizes across drivers', function (Backend $backend, string
     'imagick' => [Backend::IMAGICK, ImagickText::class],
     'vips' => [Backend::VIPS, VipsText::class],
 ]);
+
+it('measures a box with a positive width and height', function () {
+    $size = (new Size(10, 20))->getBox()->getSize();
+
+    expect($size->width)->toBe(10)
+        ->and($size->height)->toBe(20);
+});

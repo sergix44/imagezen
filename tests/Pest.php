@@ -56,6 +56,9 @@ dataset('fruit', [
 dataset('exif', [
     [__DIR__ . '/Images/exif.jpg'],
 ]);
+dataset('orientation', [
+    [__DIR__ . '/Images/orientation.jpg'],
+]);
 dataset('semi', [
     [__DIR__ . '/Images/semitransparent.png'],
 ]);

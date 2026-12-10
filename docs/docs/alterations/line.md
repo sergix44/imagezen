@@ -32,7 +32,6 @@ $image = Image::make('path/to/image.jpg')
     ->line(0, 0, 100, 100, function (\SergiX44\ImageZen\Shapes\Line $line)  {
         $line->color(\SergiX44\ImageZen\Draws\Color::red())
             ->width(5);
-    };
-); // draw a red line from (0, 0) to (100, 100)
+    }); // draw a red line from (0, 0) to (100, 100)
 
 ```

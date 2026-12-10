@@ -99,7 +99,7 @@ here is a list of them, and the supported backends:
 | `Format::GIF`  | ✔  |    ✔    |    ✔    |
 | `Format::BMP`  | ✔  |    ✔    |   ✔ *   |
 | `Format::TIFF` | ❌  |    ✔    |    ✔    |
-| `Format::HEIC` | ✔  |    ✔    |   ✔ *   |
+| `Format::HEIC` | ❌  |    ✔    |   ✔ *   |
 | `Format::AVIF` | ✔  |    ✔    |   ✔ *   |
 
 \* libvips saves BMP through its ImageMagick module, and HEIC and AVIF through libheif with an HEVC or AV1 encoder: they

@@ -4,10 +4,13 @@ use SergiX44\ImageZen\Backend;
 use SergiX44\ImageZen\Draws\Color;
 use SergiX44\ImageZen\Draws\Flip;
 use SergiX44\ImageZen\Draws\Position;
+use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Draws\Text;
+use SergiX44\ImageZen\Draws\TrimFrom;
 use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Circle;
 use SergiX44\ImageZen\Shapes\Ellipse;
+use SergiX44\ImageZen\Shapes\Point;
 
 it('can create an empty canvas', function ($driver) {
     [$out, $expected] = prepare($this, 'empty_canvas', $driver);
@@ -416,6 +419,11 @@ it('can get the mime of an image', function ($driver, $file) {
     expect($mime)->toBe('image/png');
 })->with('drivers', 'baboon');
 
+it('reports png as the mime of a canvas', function ($driver) {
+    prepare($this, '_', $driver);
+    expect(Image::canvas(10, 10, backend: $driver)->mime())->toBe('image/png');
+})->with('drivers');
+
 it('can change the opacity an image', function ($driver, $file) {
     [$out, $expected] = prepare($this, 'baboon_opacity_70', $driver);
 
@@ -437,6 +445,18 @@ it('can get the exif of an image', function ($driver, $file) {
     expect($exif['FileSize'])->toBe(7791);
     expect($exif['FileType'])->toBe(2);
 })->with('drivers', 'exif');
+
+it('can orientate an image', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    // stored as 60x30, red on the left and blue on the right, with an Exif orientation of 6
+    $image = Image::make($file, $driver)->orientate();
+
+    expect($image->width())->toBe(30)
+        ->and($image->height())->toBe(60)
+        ->and($image->pickColor(15, 5)->red)->toBeGreaterThan(200)
+        ->and($image->pickColor(15, 55)->blue)->toBeGreaterThan(200);
+})->with('drivers', 'orientation');
 
 it('can pixelate an image', function ($driver, $file) {
     [$out, $expected] = prepare($this, 'baboon_pixeled', $driver);
@@ -609,6 +629,17 @@ it('can trim an image', function ($driver, $file) {
     unlink($out);
 })->with('drivers', 'fruit');
 
+it('can trim around content away from the centre', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $image = Image::canvas(400, 100, backend: $driver)
+        ->rectangle(10, 10, 40, 30, fn ($rectangle) => $rectangle->background(Color::red()))
+        ->trim(TrimFrom::TRANSPARENT);
+
+    expect($image->width())->toBeBetween(31, 32)
+        ->and($image->height())->toBeBetween(21, 22);
+})->with('drivers');
+
 it('can output an image as base64 with png', function ($driver, $file) {
     prepare($this, '_', $driver);
     $b64 = Image::make($file, $driver)->base64();
@@ -760,6 +791,26 @@ it('can fit a text in a box with multi lines', function ($driver, $file) {
         ->imageSimilarTo($expected, 95);
     unlink($out);
 })->with('drivers', 'fruit');
+
+it('fits a text in the height of the box', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $image = Image::canvas(400, 100, backend: $driver)
+        ->fitText('Hello', new Size(400, 20, new Point(10, 10)), fn (Text $text) => $text->size(72))
+        ->trim(TrimFrom::TRANSPARENT);
+
+    expect($image->height())->toBeLessThanOrEqual(20);
+})->with('drivers');
+
+it('stops shrinking a text that cannot fit at the smallest size', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $image = Image::canvas(400, 100, backend: $driver)
+        ->fitText('Hello', new Size(400, 1, new Point(10, 10)), fn (Text $text) => $text->size(72))
+        ->trim(TrimFrom::TRANSPARENT);
+
+    expect($image->height())->toBeLessThan(10);
+})->with('drivers');
 
 it('returns an http response', function ($driver, $file) {
     prepare($this, '_', $driver);

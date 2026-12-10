@@ -23,7 +23,8 @@ class Box
     {
         return new Size(
             $this->upperRight->x - $this->lowerLeft->x,
-            $this->upperRight->y - $this->lowerLeft->y,
+            // the y axis points down, so the upper corners have the smaller y
+            $this->lowerLeft->y - $this->upperRight->y,
             $this->upperLeft
         );
     }

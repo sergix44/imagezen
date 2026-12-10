@@ -5,6 +5,7 @@ namespace SergiX44\ImageZen\Alterations;
 use Closure;
 use RuntimeException;
 use SergiX44\ImageZen\Draws\Size;
+use SergiX44\ImageZen\Draws\Text;
 use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdText;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
@@ -35,11 +36,7 @@ class WriteTextFit extends AbstractText
             throw new RuntimeException('Invalid driver for this alteration');
         }
 
-        $boxText = $text->getBox();
-        while (!$boxText->getSize()->fitsInto($this->size)) {
-            $text->size($text->size - 1);
-            $boxText = $text->getBox();
-        }
+        $this->shrink($text);
 
         $this->writeWithGd(
             $image,
@@ -64,11 +61,7 @@ class WriteTextFit extends AbstractText
             throw new RuntimeException('Invalid driver for this alteration');
         }
 
-        $boxText = $text->getBox();
-        while (!$boxText->getSize()->fitsInto($this->size)) {
-            $text->size($text->size - 1);
-            $boxText = $text->getBox();
-        }
+        $this->shrink($text);
 
         $this->writeWithImagick(
             $image,
@@ -88,11 +81,7 @@ class WriteTextFit extends AbstractText
             call_user_func($this->callback, $text);
         }
 
-        $boxText = $text->getBox();
-        while (!$boxText->getSize()->fitsInto($this->size)) {
-            $text->size($text->size - 1);
-            $boxText = $text->getBox();
-        }
+        $this->shrink($text);
 
         // the text starts from the baseline, put the top of the box on the pivot
         $this->writeWithVips(
@@ -103,5 +92,15 @@ class WriteTextFit extends AbstractText
         );
 
         return null;
+    }
+
+    /**
+     * Lower the font size until the text fits the size, down to 1.
+     */
+    private function shrink(Text $text): void
+    {
+        while ($text->size > 1 && !$text->getBox()->getSize()->fitsInto($this->size)) {
+            $text->size($text->size - 1);
+        }
     }
 }

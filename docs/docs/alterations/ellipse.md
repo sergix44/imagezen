@@ -25,6 +25,7 @@ Instance of `SergiX44\ImageZen\Image`.
 ## Example
 
 ```php
+use SergiX44\ImageZen\Draws\Color;
 use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Ellipse;
 

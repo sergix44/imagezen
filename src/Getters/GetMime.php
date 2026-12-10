@@ -7,6 +7,7 @@ use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
 use SergiX44\ImageZen\Drivers\Vips\Vips;
 use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Format;
 use SergiX44\ImageZen\Image;
 
 class GetMime extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
@@ -15,9 +16,7 @@ class GetMime extends Alteration implements GdAlteration, ImagickAlteration, Vip
 
     public function applyWithGd(Image $image): string
     {
-        $imageInfo = $image->getDriver()->getData();
-
-        return $imageInfo['mime'];
+        return $image->getDriver()->getData()['mime'] ?? Format::PNG->mime();
     }
 
     public function applyWithImagick(Image $image): string
@@ -27,6 +26,8 @@ class GetMime extends Alteration implements GdAlteration, ImagickAlteration, Vip
 
     public function applyWithVips(Image $image): string
     {
-        return $image->getCore()->get(Vips::MIME_FIELD);
+        $core = $image->getCore();
+
+        return $core->typeOf(Vips::MIME_FIELD) !== 0 ? $core->get(Vips::MIME_FIELD) : Format::PNG->mime();
     }
 }

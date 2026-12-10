@@ -64,7 +64,7 @@ You can see all the available methods in the [API Reference](/docs/category/avai
 
 ## Colors
 
-ImageZen supports different color formats as input, managed by the `SergiX44\ImageZen\Color` class, here an example:
+ImageZen supports different color formats as input, managed by the `SergiX44\ImageZen\Draws\Color` class, here an example:
 They gets automatically converted to the backend format, so you don't have to worry about it.
 
 ```php

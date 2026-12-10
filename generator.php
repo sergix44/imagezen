@@ -29,7 +29,21 @@ $availableMethods = [
     $imageReflection->getMethod('response'),
     ...(new ReflectionClass(DefaultAlterations::class))?->getMethods(ReflectionMethod::IS_PUBLIC),
     $imageReflection->getMethod('destroy'),
+    $imageReflection->getMethod('switchTo'),
+    $imageReflection->getMethod('backup'),
+    $imageReflection->getMethod('reset'),
 ];
+
+function exportValue(mixed $value): string
+{
+    return match (true) {
+        $value instanceof UnitEnum => $value::class . '::' . $value->name,
+        $value === null => 'null',
+        is_bool($value) => $value ? 'true' : 'false',
+        is_array($value) => '[' . implode(', ', array_map('exportValue', $value)) . ']',
+        default => var_export($value, true),
+    };
+}
 
 /** @var ReflectionMethod $method */
 foreach ($availableMethods as $key => $method) {
@@ -66,61 +80,26 @@ foreach ($availableMethods as $key => $method) {
 
     // parse params
     $paramsList = '';
-    $params = '';
-    /** @var ReflectionParameter $parameter */
-    $parameters = $method->getParameters() ?? [];
-    foreach ($parameters as $parameter) {
+    $params = [];
+    foreach ($method->getParameters() as $parameter) {
         $paramDesc = $paramDescriptions[$parameter->getName()] ?? '';
         $paramsList .= "- `{$parameter->getType()} \${$parameter->getName()}`: $paramDesc\n";
 
-        if ($parameter->getType() instanceof ReflectionUnionType) {
-            foreach ($parameter->getType()->getTypes() as $type) {
-                $params .= $type->getName() . '|';
-            }
-            $params = rtrim($params, '|');
-            $params .= " \${$parameter->getName()}, ";
-
-            continue;
+        $param = $parameter->getType() . ' ' . ($parameter->isVariadic() ? '...' : '') . '$' . $parameter->getName();
+        if ($parameter->isDefaultValueAvailable()) {
+            $param = "[$param = " . exportValue($parameter->getDefaultValue()) . ']';
         }
-
-        if ($parameter->isOptional()) {
-            if ($parameter->isVariadic()) {
-                $params .= "{$parameter->getType()} ...\${$parameter->getName()}";
-            } else {
-                $val = $parameter->getDefaultValue() ?? 'null';
-                if (enum_exists($parameter->getType()->getName())) {
-                    $e = new ReflectionEnumBackedCase($parameter->getType()->getName(), $val->name);
-                    $val = "{$e->getDeclaringClass()->getName()}::{$e->getName()}";
-                }
-
-                if (is_bool($val)) {
-                    $val = $val ? 'true' : 'false';
-                }
-
-                $params .= "[{$parameter->getType()} \${$parameter->getName()} = {$val}]";
-            }
-        } else {
-            $params .= "{$parameter->getType()} \${$parameter->getName()}";
-        }
-        if ($parameter !== end($parameters)) {
-            $params .= ', ';
-        }
+        $params[] = $param;
     }
+    $params = implode(', ', $params);
 
     // parse return value
-
-    $returnValue = $method->getReturnType();
-    if ($returnValue instanceof ReflectionUnionType) {
-        $returnValue = '';
-        foreach ($method->getReturnType()->getTypes() as $type) {
-            $returnValue .= $type->getName() . '|';
-        }
-        $returnValue = rtrim($returnValue, '|');
-    } else {
-        $returnValue = $returnValue?->getName() ?? 'void';
+    $returnValue = (string) ($method->getReturnType() ?? 'void');
+    if ($returnValue === 'self' || $returnValue === 'static') {
+        $returnValue = Image::class;
     }
 
-    if ($returnValue === 'SergiX44\ImageZen\Image' || $returnValue === 'self') {
+    if ($returnValue === Image::class) {
         $parsedReturnValue = 'Instance of `' . Image::class . '`.';
     } elseif ($returnValue === 'void') {
         $parsedReturnValue = '`void`, no return value.';

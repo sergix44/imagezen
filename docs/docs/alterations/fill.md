@@ -31,7 +31,7 @@ use SergiX44\ImageZen\Image;
 $filling = Image::make('path/to/another_image.jpg');
 
 // or with a color
-$filling = new SergiX44\ImageZen\Draws\Color('#00ff00');
+$filling = SergiX44\ImageZen\Draws\Color::from('#00ff00');
 
 $image = Image::make('path/to/image.jpg')
     ->fill($filling, 10, 10);

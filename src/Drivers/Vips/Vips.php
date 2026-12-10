@@ -147,7 +147,7 @@ class Vips implements Driver
 
         if (!self::hasOperation($saver)) {
             throw new FormatNotSupportedException(
-                "{$format->name()} format is not supported by this libvips installation."
+                strtoupper($format->name()).' format is not supported by this libvips installation.'
             );
         }
 
