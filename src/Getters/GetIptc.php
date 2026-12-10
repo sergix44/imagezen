@@ -6,9 +6,10 @@ use RuntimeException;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
 use SergiX44\ImageZen\Image;
 
-class GetIptc extends Alteration implements GdAlteration, ImagickAlteration
+class GetIptc extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     public static string $id = 'iptc';
 
@@ -76,5 +77,10 @@ class GetIptc extends Alteration implements GdAlteration, ImagickAlteration
         }
 
         return $data;
+    }
+
+    public function applyWithVips(Image $image): mixed
+    {
+        return $this->getIptc($image);
     }
 }

@@ -3,6 +3,8 @@
 namespace SergiX44\ImageZen\Alterations;
 
 use InvalidArgumentException;
+use Jcupitt\Vips\BlendMode;
+use Jcupitt\Vips\Image as VipsImage;
 use RuntimeException;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Draws\Color;
@@ -10,10 +12,15 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\Vips;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Fill extends Alteration implements GdAlteration, ImagickAlteration
+class Fill extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'fill';
 
     protected ?Color $color = null;
@@ -39,11 +46,9 @@ class Fill extends Alteration implements GdAlteration, ImagickAlteration
             throw new RuntimeException('Invalid driver for this alteration');
         }
 
-        if ($this->tile !== null) {
-            if ($this->tile->getDriver()::class !== $driver::class) {
-                throw new InvalidArgumentException('The tile image must use the same driver as the main image.');
-            }
+        $this->assertTileDriver($image);
 
+        if ($this->tile !== null) {
             imagesettile($image->getCore(), $this->tile->getCore());
             $filling = IMG_COLOR_TILED;
         } else {
@@ -132,5 +137,38 @@ class Fill extends Alteration implements GdAlteration, ImagickAlteration
         }
 
         return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $this->assertTileDriver($image);
+        $core = $this->vipsCore($image);
+
+        if ($this->tile !== null) {
+            $tile = Vips::normalize($this->tile->getCore());
+            $filling = $tile
+                ->replicate((int) ceil($core->width / $tile->width), (int) ceil($core->height / $tile->height))
+                ->crop(0, 0, $core->width, $core->height);
+        } else {
+            $filling = $image->getDriver()->newImage($core->width, $core->height, $this->color);
+        }
+
+        if ($this->x !== null && $this->y !== null) {
+            // flood fill: only the area of the same colour connected to the position
+            $area = VipsImage::black($core->width, $core->height)
+                ->draw_flood([255], $this->x, $this->y, ['test' => $core, 'equal' => true]);
+            $filling = $this->vipsMultiplyAlpha($filling, $area);
+        }
+
+        $this->replaceCore($image, $core->composite2($filling, BlendMode::OVER));
+
+        return null;
+    }
+
+    private function assertTileDriver(Image $image): void
+    {
+        if ($this->tile !== null && $this->tile->getDriver()::class !== $image->getDriver()::class) {
+            throw new InvalidArgumentException('The tile image must use the same driver as the main image.');
+        }
     }
 }

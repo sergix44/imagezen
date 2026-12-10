@@ -3,36 +3,29 @@
 use SergiX44\ImageZen\Backend;
 use SergiX44\ImageZen\Image;
 
-beforeEach()->skip(fn () => !extension_loaded('imagick'), 'imagick extension not loaded.');
+it('can switch between backends', function (Backend $from, Backend $to, $file) {
+    foreach ([$from, $to] as $backend) {
+        if (!$backend->getDriver()->isAvailable()) {
+            $this->markTestSkipped("{$backend->name()} is not available.");
+        }
+    }
 
-it('can switch from gd to imagick', function ($file) {
     $filename = 'baboon_blur';
 
     $out = __DIR__ . "/Tmp/$filename.png";
-    Image::make($file)
+    Image::make($file, $from)
         ->blur()
-        ->switchTo(Backend::IMAGICK)
+        ->switchTo($to)
         ->save($out, quality: 100);
 
     expect($out)
         ->toBeFile()
-        ->imageSimilarTo(__DIR__ . "/Images/Gd/$filename.png");
+        ->imageSimilarTo(__DIR__ . "/Images/{$from->name()}/$filename.png");
 
     unlink($out);
-})->with('baboon');
-
-it('can switch from imagick to gd', function ($file) {
-    $filename = 'baboon_blur';
-
-    $out = __DIR__ . "/Tmp/$filename.png";
-    Image::make($file, Backend::IMAGICK)
-        ->blur()
-        ->switchTo(Backend::GD)
-        ->save($out, quality: 100);
-
-    expect($out)
-        ->toBeFile()
-        ->imageSimilarTo(__DIR__ . "/Images/Imagick/$filename.png");
-
-    unlink($out);
-})->with('baboon');
+})->with([
+    'gd to imagick' => [Backend::GD, Backend::IMAGICK],
+    'imagick to gd' => [Backend::IMAGICK, Backend::GD],
+    'gd to vips' => [Backend::GD, Backend::VIPS],
+    'vips to gd' => [Backend::VIPS, Backend::GD],
+])->with('baboon');

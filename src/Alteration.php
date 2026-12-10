@@ -4,6 +4,7 @@ namespace SergiX44\ImageZen;
 
 use GdImage;
 use Imagick;
+use Jcupitt\Vips\Image as VipsImage;
 
 abstract class Alteration
 {
@@ -14,7 +15,7 @@ abstract class Alteration
         return new static(...$args);
     }
 
-    protected function replaceCore(Image $image, GdImage|Imagick $new): void
+    protected function replaceCore(Image $image, GdImage|Imagick|VipsImage $new): void
     {
         (function ($new) {
             $this->image = $new;

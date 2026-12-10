@@ -6,6 +6,7 @@ use GdImage;
 use GuzzleHttp\Psr7\Response;
 use Imagick;
 use InvalidArgumentException;
+use Jcupitt\Vips\Image as VipsImage;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 use RuntimeException;
@@ -26,7 +27,7 @@ class Image
 
     protected array $snapshots = [];
 
-    protected GdImage|Imagick $image;
+    protected GdImage|Imagick|VipsImage $image;
 
     protected Driver $driver;
 
@@ -34,7 +35,7 @@ class Image
 
     protected ?string $basePath = null;
 
-    public function __construct(GdImage|Imagick|string $image, Backend $backend = Backend::GD)
+    public function __construct(GdImage|Imagick|VipsImage|string $image, Backend $backend = Backend::GD)
     {
         if (is_object($image)) {
             $backend = Backend::fromObject($image);
@@ -61,11 +62,11 @@ class Image
     /**
      * Initialize a new Image instance from a file path or a resource.
      *
-     * @param GdImage|Imagick|string $image The image path or resource.
+     * @param GdImage|Imagick|VipsImage|string $image The image path or resource.
      * @param Backend $driver The backend to use, default is GD.
      * @return Image
      */
-    public static function make(GdImage|Imagick|string $image, Backend $driver = Backend::GD): self
+    public static function make(GdImage|Imagick|VipsImage|string $image, Backend $driver = Backend::GD): self
     {
         return new self($image, $driver);
     }
@@ -112,7 +113,7 @@ class Image
         return $this;
     }
 
-    public function getCore(): GdImage|Imagick
+    public function getCore(): GdImage|Imagick|VipsImage
     {
         return $this->image;
     }

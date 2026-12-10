@@ -10,12 +10,17 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsColor;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Point;
 use SergiX44\ImageZen\Shapes\Polygon;
 
-class PolygonShape extends Alteration implements GdAlteration, ImagickAlteration
+class PolygonShape extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'polygon';
 
     protected array $points = [];
@@ -43,25 +48,8 @@ class PolygonShape extends Alteration implements GdAlteration, ImagickAlteration
 
     public function applyWithGd(Image $image): null
     {
-        $verticesCount = count($this->points);
-
-        // check if number if coordinates is even
-        if ($verticesCount % 2 !== 0) {
-            throw new InvalidArgumentException(
-                "The number of given polygon vertices must be even."
-            );
-        }
-
-        if ($verticesCount < 6) {
-            throw new InvalidArgumentException(
-                "You must have at least 3 points in your array."
-            );
-        }
-
-        $polygon = new Polygon();
-        if ($this->callback instanceof Closure) {
-            call_user_func($this->callback, $polygon);
-        }
+        $this->assertValidPoints();
+        $polygon = $this->shape();
 
         $driver = $image->getDriver();
         if (!($driver instanceof Gd)) {
@@ -82,10 +70,7 @@ class PolygonShape extends Alteration implements GdAlteration, ImagickAlteration
 
     public function applyWithImagick(Image $image): mixed
     {
-        $polygon = new Polygon();
-        if ($this->callback instanceof Closure) {
-            call_user_func($this->callback, $polygon);
-        }
+        $polygon = $this->shape();
 
         $driver = $image->getDriver();
         if (!($driver instanceof Imagick)) {
@@ -112,5 +97,48 @@ class PolygonShape extends Alteration implements GdAlteration, ImagickAlteration
         $image->getCore()->drawImage($draw);
 
         return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $this->assertValidPoints();
+        $polygon = $this->shape();
+
+        $this->vipsDrawSvg($image, sprintf(
+            '<polygon points="%s" %s %s/>',
+            implode(' ', $this->points),
+            (new VipsColor($polygon->getBackground()))->toSvg('fill'),
+            $this->vipsSvgBorder($polygon)
+        ));
+
+        return null;
+    }
+
+    private function assertValidPoints(): void
+    {
+        $verticesCount = count($this->points);
+
+        // check if number if coordinates is even
+        if ($verticesCount % 2 !== 0) {
+            throw new InvalidArgumentException(
+                "The number of given polygon vertices must be even."
+            );
+        }
+
+        if ($verticesCount < 6) {
+            throw new InvalidArgumentException(
+                "You must have at least 3 points in your array."
+            );
+        }
+    }
+
+    private function shape(): Polygon
+    {
+        $polygon = new Polygon();
+        if ($this->callback instanceof Closure) {
+            call_user_func($this->callback, $polygon);
+        }
+
+        return $polygon;
     }
 }

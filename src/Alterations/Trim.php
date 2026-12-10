@@ -11,11 +11,14 @@ use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Gd\GdEditCore;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Trim extends Alteration implements GdAlteration, ImagickAlteration
+class Trim extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     use GdEditCore;
+    use VipsEditCore;
 
     public static string $id = 'trim';
 
@@ -47,7 +50,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration
         // search upper part of image for colors to trim away
         if (in_array(Position::TOP, $this->borders, true)) {
 
-            for ($y = 0; $y < ceil($size->height / 2); $y++) {
+            for ($y = 0; $y < $size->height; $y++) {
                 for ($x = 0; $x < $size->width; $x++) {
 
                     $checkColor = $image->pickColor($x, $y);
@@ -71,7 +74,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration
 
         // search left part of image for colors to trim away
         if (in_array(Position::LEFT, $this->borders, true)) {
-            for ($x = 0; $x < ceil($size->width / 2); $x++) {
+            for ($x = 0; $x < $size->width; $x++) {
                 for ($y = $topY; $y < $size->height; $y++) {
 
                     $checkColor = $image->pickColor($x, $y);
@@ -96,7 +99,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration
         // search lower part of image for colors to trim away
         if (in_array(Position::BOTTOM, $this->borders, true)) {
 
-            for ($y = ($size->height - 1); $y >= floor($size->height / 2) - 1; $y--) {
+            for ($y = $size->height - 1; $y >= $topY; $y--) {
                 for ($x = $topX; $x < $size->width; $x++) {
 
                     $checkColor = $image->pickColor($x, $y);
@@ -121,7 +124,7 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration
         // search right part of image for colors to trim away
         if (in_array(Position::RIGHT, $this->borders, true)) {
 
-            for ($x = ($size->width - 1); $x >= floor($size->width / 2) - 1; $x--) {
+            for ($x = $size->width - 1; $x >= $topX; $x--) {
                 for ($y = $topY; $y < $bottomY; $y++) {
 
                     $checkColor = $image->pickColor($x, $y);
@@ -235,5 +238,36 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration
         $color = $transparency ? Color::transparent() : $image->pickColor($x, $y);
 
         return [$size, $transparency, $color];
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        [$size, $transparency, $color] = $this->getParams($image);
+        $core = $this->vipsCore($image);
+
+        // find_trim flattens the alpha away, so transparent borders are searched on the alpha band
+        $found = ($transparency ? $core->extract_band(3) : $core)->find_trim([
+            'background' => $transparency ? [0] : [$color->red, $color->green, $color->blue],
+            'threshold' => $this->tolerance * 2.55,
+            'line_art' => true,
+        ]);
+
+        // nothing but background
+        if ($found['width'] === 0 || $found['height'] === 0) {
+            return null;
+        }
+
+        $left = in_array(Position::LEFT, $this->borders, true) ? max(0, $found['left'] - $this->feather) : 0;
+        $top = in_array(Position::TOP, $this->borders, true) ? max(0, $found['top'] - $this->feather) : 0;
+        $right = in_array(Position::RIGHT, $this->borders, true)
+            ? min($size->width, $found['left'] + $found['width'] + $this->feather)
+            : $size->width;
+        $bottom = in_array(Position::BOTTOM, $this->borders, true)
+            ? min($size->height, $found['top'] + $found['height'] + $this->feather)
+            : $size->height;
+
+        $this->replaceCore($image, $core->crop($left, $top, $right - $left, $bottom - $top));
+
+        return null;
     }
 }

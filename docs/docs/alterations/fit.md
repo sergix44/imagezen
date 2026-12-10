@@ -13,7 +13,7 @@ Fit the image into the given dimensions.
 
 - `int $width`: The width to fit the image into
 - `?int $height`: The height to fit the image into
-- `?Closure $constraints`: A callback that is passed an instance of SergiX44\ImageZen\Constraints
+- `?Closure $constraints`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
 - `SergiX44\ImageZen\Draws\Position $position`: The position where the image should be placed
 
 
@@ -27,6 +27,6 @@ Instance of `SergiX44\ImageZen\Image`.
 use SergiX44\ImageZen\Image;
 
 $image = Image::make('path/to/image.jpg')
-    ->fit(100, 100, fn (\SergiX44\ImageZen\Draws\Constraint $constraint) => $constraint->upsize();, SergiX44\ImageZen\Draws\Position::TOP_LEFT);
+    ->fit(100, 100, fn (\SergiX44\ImageZen\Draws\Constraint $constraint) => $constraint->upsize(), SergiX44\ImageZen\Draws\Position::TOP_LEFT);
 
 ```

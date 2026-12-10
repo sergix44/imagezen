@@ -5,7 +5,7 @@ _modified_: true
 # `register()`
 
 ```php
-->register(string ...$classes): self
+->register(string ...$classes): SergiX44\ImageZen\Image
 ```
 Register a new alteration.
 

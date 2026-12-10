@@ -235,7 +235,7 @@ trait DefaultAlterations
      *
      * @param int $width The width to fit the image into
      * @param int|null $height The height to fit the image into
-     * @param Closure|null $constraints A callback that is passed an instance of SergiX44\ImageZen\Constraints
+     * @param Closure|null $constraints A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
      * @param Position $position The position where the image should be placed
      * @return Image
      */
@@ -292,7 +292,7 @@ trait DefaultAlterations
      * Heighten the image to the given height.
      *
      * @param int $height The height to heighten the image to
-     * @param Closure|null $callback A callback that is passed an instance of SergiX44\ImageZen\Constraints
+     * @param Closure|null $callback A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
      * @return Image
      */
     public function heighten(int $height, ?Closure $callback = null): Image
@@ -402,7 +402,7 @@ trait DefaultAlterations
     /**
      * Get the image mime type.
      *
-     * @return string The image mime type
+     * @return string The mime type of the format the image was loaded from, image/png for a canvas
      */
     public function mime(): string
     {
@@ -497,7 +497,7 @@ trait DefaultAlterations
      *
      * @param int|null $width The width to resize the image to
      * @param int|null $height The height to resize the image to
-     * @param Closure|null $constraints A callback that is passed an instance of SergiX44\ImageZen\Constraints
+     * @param Closure|null $constraints A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
      * @return Image
      */
     public function resize(?int $width = null, ?int $height = null, ?Closure $constraints = null): Image
@@ -600,7 +600,7 @@ trait DefaultAlterations
      * Widen the image to the given width.
      *
      * @param int $width The width to widen the image to
-     * @param Closure|null $callback A callback that is passed an instance of SergiX44\ImageZen\Constraints
+     * @param Closure|null $callback A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
      * @return Image
      */
     public function widen(int $width, ?Closure $callback = null): Image
@@ -621,6 +621,18 @@ trait DefaultAlterations
     public function fitText(string $text, Size $size, ?Closure $callback = null): Image
     {
         $this->alterate(__FUNCTION__, $text, $size, $callback);
+
+        return $this;
+    }
+
+    /**
+     * Rotate and flip the image as its Exif orientation says, so it is shown upright.
+     *
+     * @return Image
+     */
+    public function orientate(): Image
+    {
+        $this->alterate(__FUNCTION__);
 
         return $this;
     }

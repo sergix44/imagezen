@@ -25,11 +25,11 @@ Instance of `SergiX44\ImageZen\Image`.
 use SergiX44\ImageZen\Image;
 
 $image = Image::make('path/to/image.jpg')
-    ->widen(100); // widen the image to 100 pixels
+    ->widen(100); // widen the image to 100 pixels, keeping its aspect ratio
     
 $image = Image::make('path/to/image.jpg')
     ->widen(100, function (\SergiX44\ImageZen\Draws\Constraint $constraints) {
-        $constraints->aspectRatio(); // constrain aspect ratio (auto width and height)
-    }); // widen the image to 100 pixels and constrain aspect ratio (auto width and height)
+        $constraints->upsize(); // do not enlarge an image narrower than 100 pixels
+    }); // widen the image to 100 pixels at most
 
 ```

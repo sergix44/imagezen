@@ -3,13 +3,18 @@
 namespace SergiX44\ImageZen\Alterations;
 
 use InvalidArgumentException;
+use Jcupitt\Vips\Image as VipsImage;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 
-class Colorize extends Alteration implements GdAlteration, ImagickAlteration
+class Colorize extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'colorize';
 
     protected int $red;
@@ -58,6 +63,16 @@ class Colorize extends Alteration implements GdAlteration, ImagickAlteration
         $image->getCore()->levelImage(0, $red, $quantumRange['quantumRangeLong'], \Imagick::CHANNEL_RED);
         $image->getCore()->levelImage(0, $green, $quantumRange['quantumRangeLong'], \Imagick::CHANNEL_GREEN);
         $image->getCore()->levelImage(0, $blue, $quantumRange['quantumRangeLong'], \Imagick::CHANNEL_BLUE);
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $this->replaceCore($image, $this->vipsColorBands(
+            $this->vipsCore($image),
+            fn (VipsImage $colors) => $colors->linear(1, [$this->red * 2.55, $this->green * 2.55, $this->blue * 2.55])
+        ));
 
         return null;
     }

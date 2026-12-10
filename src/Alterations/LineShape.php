@@ -9,11 +9,15 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Line;
 
-class LineShape extends Alteration implements GdAlteration, ImagickAlteration
+class LineShape extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
+    use VipsEditCore;
+
     public static string $id = 'line';
 
     public function __construct(
@@ -27,10 +31,7 @@ class LineShape extends Alteration implements GdAlteration, ImagickAlteration
 
     public function applyWithGd(Image $image): null
     {
-        $line = new Line();
-        if ($this->callback instanceof Closure) {
-            call_user_func($this->callback, $line);
-        }
+        $line = $this->shape();
 
         $driver = $image->getDriver();
         if (!($driver instanceof Gd)) {
@@ -44,10 +45,7 @@ class LineShape extends Alteration implements GdAlteration, ImagickAlteration
 
     public function applyWithImagick(Image $image): null
     {
-        $line = new Line();
-        if ($this->callback instanceof Closure) {
-            call_user_func($this->callback, $line);
-        }
+        $line = $this->shape();
 
         $driver = $image->getDriver();
         if (!($driver instanceof Imagick)) {
@@ -62,5 +60,29 @@ class LineShape extends Alteration implements GdAlteration, ImagickAlteration
         $image->getCore()->drawImage($draw);
 
         return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        $this->vipsDrawSvg($image, sprintf(
+            '<line x1="%d" y1="%d" x2="%d" y2="%d" %s/>',
+            $this->x1,
+            $this->y1,
+            $this->x2,
+            $this->y2,
+            $this->vipsSvgBorder($this->shape())
+        ));
+
+        return null;
+    }
+
+    private function shape(): Line
+    {
+        $line = new Line();
+        if ($this->callback instanceof Closure) {
+            call_user_func($this->callback, $line);
+        }
+
+        return $line;
     }
 }

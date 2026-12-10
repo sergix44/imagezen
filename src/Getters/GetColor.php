@@ -6,9 +6,11 @@ use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Draws\Color;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\Vips;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
 use SergiX44\ImageZen\Image;
 
-class GetColor extends Alteration implements GdAlteration, ImagickAlteration
+class GetColor extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     public static string $id = 'pickColor';
 
@@ -39,5 +41,12 @@ class GetColor extends Alteration implements GdAlteration, ImagickAlteration
         $colors['a'] = round($pixel->getColorValue(\Imagick::COLOR_ALPHA), 2);
 
         return Color::rgba(...array_values($colors));
+    }
+
+    public function applyWithVips(Image $image): Color
+    {
+        [$red, $green, $blue, $alpha] = Vips::normalize($image->getCore())->getpoint($this->x, $this->y);
+
+        return Color::rgba((int) $red, (int) $green, (int) $blue, round($alpha / 255, 2));
     }
 }

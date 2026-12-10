@@ -13,7 +13,7 @@ Resizes current image based on given width and/or height. To constraint the resi
 
 - `?int $width`: The width to resize the image to
 - `?int $height`: The height to resize the image to
-- `?Closure $constraints`: A callback that is passed an instance of SergiX44\ImageZen\Constraints
+- `?Closure $constraints`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
 
 
 ## Returns
@@ -29,14 +29,14 @@ $image = Image::make('path/to/image.jpg')
     ->resize(100, 100); // resize the image to 100x100 pixels
     
 $image = Image::make('path/to/image.jpg')
-    ->resize(null, 100); // resize the image to a width of 100 pixels and constrain aspect ratio (auto height)
+    ->resize(null, 100); // set the height to 100 pixels, the width does not change
     
 $image = Image::make('path/to/image.jpg')
-    ->resize(100, null); // resize the image to a height of 100 pixels and constrain aspect ratio (auto width)
+    ->resize(100, null); // set the width to 100 pixels, the height does not change
     
 $image = Image::make('path/to/image.jpg')
-    ->resize(100, 100, function (\SergiX44\ImageZen\Constraints $constraints) {
-        $constraints->aspectRatio(); // constrain aspect ratio (auto width and height)
-    }); // resize the image to 100x100 pixels and constrain aspect ratio (auto width and height)
+    ->resize(100, 100, function (\SergiX44\ImageZen\Draws\Constraint $constraints) {
+        $constraints->aspectRatio(); // keep the aspect ratio
+    }); // resize the image to fit in 100x100 pixels, keeping its aspect ratio
 
 ```

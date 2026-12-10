@@ -5,9 +5,10 @@ namespace SergiX44\ImageZen\Getters;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
 use SergiX44\ImageZen\Image;
 
-class GetWidth extends Alteration implements GdAlteration, ImagickAlteration
+class GetWidth extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
     public static string $id = 'width';
 
@@ -19,5 +20,10 @@ class GetWidth extends Alteration implements GdAlteration, ImagickAlteration
     public function applyWithImagick(Image $image): int
     {
         return $image->getCore()->getImageWidth();
+    }
+
+    public function applyWithVips(Image $image): int
+    {
+        return $image->getCore()->width;
     }
 }

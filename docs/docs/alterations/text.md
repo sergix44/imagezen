@@ -14,7 +14,7 @@ Write text to the image.
 - `string $text`: The text to write to the image
 - `int $x`: The x-coordinate of the text
 - `int $y`: The y-coordinate of the text
-- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Fonts\Font
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Text
 
 
 ## Returns

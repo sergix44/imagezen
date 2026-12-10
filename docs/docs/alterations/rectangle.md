@@ -30,6 +30,6 @@ use SergiX44\ImageZen\Image;
 $image = Image::make('path/to/image.jpg')
     ->rectangle(0, 0, 100, 100, function (\SergiX44\ImageZen\Shapes\Rectangle $rectangle)  {
         $rectangle->border(5, \SergiX44\ImageZen\Draws\Color::red());
-    }; // draw a red rectangle from (0, 0) to (100, 100)
+    }); // draw a red rectangle from (0, 0) to (100, 100)
 
 ```

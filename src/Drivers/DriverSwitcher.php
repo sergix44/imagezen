@@ -8,6 +8,12 @@ use SergiX44\ImageZen\Format;
 
 trait DriverSwitcher
 {
+    /**
+     * Convert the image to another backend.
+     *
+     * @param Backend $backend The backend to switch to.
+     * @return Image
+     */
     public function switchTo(Backend $backend): self
     {
         if ($this->backend === $backend) {

@@ -5,7 +5,7 @@ _modified_: true
 # `trim()`
 
 ```php
-->trim([SergiX44\ImageZen\Draws\TrimFrom $base = SergiX44\ImageZen\Draws\TrimFrom::TOP_LEFT], SergiX44\ImageZen\Draws\Position|array|null $away, [int $tolerance = 0], [int $feather = 0]): SergiX44\ImageZen\Image
+->trim([SergiX44\ImageZen\Draws\TrimFrom $base = SergiX44\ImageZen\Draws\TrimFrom::TOP_LEFT], [SergiX44\ImageZen\Draws\Position|array|null $away = null], [int $tolerance = 0], [int $feather = 0]): SergiX44\ImageZen\Image
 ```
 Trim away image space on a given side.
 

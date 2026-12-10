@@ -31,6 +31,6 @@ $image = Image::make('path/to/image.jpg')
         [100, 0],
     ], function (\SergiX44\ImageZen\Shapes\Polygon $polygon)  {
         $polygon->border(5, \SergiX44\ImageZen\Draws\Color::red());
-    }; // draw a red polygon with 3 points
+    }); // draw a red polygon with 3 points
 
 ```
