@@ -10,7 +10,6 @@ use SergiX44\ImageZen\Drivers\Gd\Gd;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Imagick\Imagick;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
-use SergiX44\ImageZen\Format;
 use SergiX44\ImageZen\Image;
 
 class Fill extends Alteration implements GdAlteration, ImagickAlteration
@@ -22,7 +21,7 @@ class Fill extends Alteration implements GdAlteration, ImagickAlteration
     protected ?int $x = null;
     protected ?int $y = null;
 
-    public function __construct(Image|Color $input, int $x = null, int $y = null)
+    public function __construct(Image|Color $input, ?int $x = null, ?int $y = null)
     {
         $this->x = $x;
         $this->y = $y;
@@ -108,31 +107,16 @@ class Fill extends Alteration implements GdAlteration, ImagickAlteration
                 $this->replaceCore($image, $canvas);
                 // flood fill with color
             } elseif ($this->color !== null) {
-                // create canvas with filling
-                $canvas = new \Imagick();
-
-                $canvas->newImage(
-                    $image->width(),
-                    $image->height(),
+                $core = $image->getCore();
+                $core->floodfillPaintImage(
                     $driver->parseColor($this->color)->getPixel(),
-                    Format::PNG->name()
+                    0,
+                    $core->getImagePixelColor($this->x, $this->y),
+                    $this->x,
+                    $this->y,
+                    false,
+                    \Imagick::CHANNEL_ALL
                 );
-
-                // create tile to put on top
-                $tile = clone $image->getCore();
-
-                // mask away color at pos.
-                $tile->transparentPaintImage($tile->getImagePixelColor($this->x, $this->y), 0, 0, false);
-
-                // save alpha channel of original image
-                $alpha = clone $image->getCore();
-
-                // merge original with canvas and tile
-                $image->getCore()->compositeImage($canvas, \Imagick::COMPOSITE_DEFAULT, 0, 0);
-                $image->getCore()->compositeImage($tile, \Imagick::COMPOSITE_DEFAULT, 0, 0);
-
-                // restore alpha channel of original image
-                $image->getCore()->compositeImage($alpha, \Imagick::COMPOSITE_COPYOPACITY, 0, 0);
             }
         } else {
             if ($this->tile !== null) {

@@ -75,20 +75,20 @@ class Mask extends Alteration implements GdAlteration, ImagickAlteration
             return null;
         }
 
-        // get alpha channel of original as greyscale image
-        $original = clone $image->getCore();
-        $original->separateImageChannel(\Imagick::CHANNEL_ALPHA);
+        // alpha channel of the original as a greyscale image
+        $alpha = clone $image->getCore();
+        $alpha->setImageAlphaChannel(\Imagick::ALPHACHANNEL_EXTRACT);
 
-        // use red channel from mask ask alpha
+        // red channel of the mask as a greyscale image
         $maskAlpha = clone $mask->getCore();
-        $maskAlpha->compositeImage($mask->getCore(), \Imagick::COMPOSITE_DEFAULT, 0, 0);
-        $maskAlpha->separateImageChannel(\Imagick::CHANNEL_ALL);
+        $maskAlpha->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
+        $maskAlpha->separateImageChannel(\Imagick::CHANNEL_RED);
 
         // combine both alphas from original and mask
-        $original->compositeImage($maskAlpha, \Imagick::COMPOSITE_COPYOPACITY, 0, 0);
+        $alpha->compositeImage($maskAlpha, \Imagick::COMPOSITE_MULTIPLY, 0, 0);
 
-        // mask the image with the alpha combination
-        $image->getCore()->compositeImage($original, \Imagick::COMPOSITE_DSTIN, 0, 0);
+        // use the combination as the alpha channel of the image
+        $image->getCore()->compositeImage($alpha, \Imagick::COMPOSITE_COPYOPACITY, 0, 0);
 
         return null;
     }
