@@ -21,6 +21,7 @@ use SergiX44\ImageZen\Exceptions\CannotLoadImageException;
 use SergiX44\ImageZen\Exceptions\FormatNotSupportedException;
 use SergiX44\ImageZen\Format;
 use SergiX44\ImageZen\Image;
+use SergiX44\ImageZen\Support\Common;
 
 class Vips implements Driver
 {
@@ -64,7 +65,7 @@ class Vips implements Driver
     public function loadImageFrom(string $path): VipsImage
     {
         // libvips decodes lazily: reading from memory lets the image be saved over its own source file
-        if (file_exists($path) || filter_var($path, FILTER_VALIDATE_URL) !== false) {
+        if (Common::isLocalFile($path) || filter_var($path, FILTER_VALIDATE_URL) !== false) {
             $data = file_get_contents($path);
         } else {
             $data = $this->decodeDataUriImage($path);

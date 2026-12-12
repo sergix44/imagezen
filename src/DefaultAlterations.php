@@ -117,15 +117,15 @@ trait DefaultAlterations
     /**
      * Draw a circle shape on the image.
      *
-     * @param int $radius The radius of the circle
+     * @param int $diameter The diameter of the circle
      * @param int $x The x-coordinate of the center of the circle
      * @param int $y The y-coordinate of the center of the circle
      * @param Closure|null $callback A callback that is passed an instance of SergiX44\ImageZen\Shapes\Circle
      * @return Image
      */
-    public function circle(int $radius, int $x, int $y, ?Closure $callback = null): Image
+    public function circle(int $diameter, int $x, int $y, ?Closure $callback = null): Image
     {
-        $this->alterate(__FUNCTION__, $radius, $x, $y, $callback);
+        $this->alterate(__FUNCTION__, $diameter, $x, $y, $callback);
 
         return $this;
     }
@@ -133,9 +133,9 @@ trait DefaultAlterations
     /**
      * Alters the colors of the image using a colorize effect.
      *
-     * @param int $red The amount of red (0 to 255)
-     * @param int $green The amount of green (0 to 255)
-     * @param int $blue The amount of blue (0 to 255)
+     * @param int $red The shift of the red channel (-100 to 100)
+     * @param int $green The shift of the green channel (-100 to 100)
+     * @param int $blue The shift of the blue channel (-100 to 100)
      * @return Image
      */
     public function colorize(int $red, int $green, int $blue): Image
@@ -163,8 +163,8 @@ trait DefaultAlterations
      *
      * @param int $width The width of the crop
      * @param int $height The height of the crop
-     * @param int|null $x The x-coordinate of the crop's center
-     * @param int|null $y The y-coordinate of the crop's center
+     * @param int|null $x The x-coordinate of the top-left corner of the crop
+     * @param int|null $y The y-coordinate of the top-left corner of the crop
      * @return Image
      */
     public function crop(int $width, int $height, ?int $x = null, ?int $y = null): Image
@@ -198,11 +198,11 @@ trait DefaultAlterations
      * Retrieve the exif data from the image.
      *
      * @param string|null $key The key to retrieve or null to retrieve all
-     * @return array|string|null The exif data or a single value if $key is set
+     * @return array|string|null All the exif data, empty when there is none, or the value of $key, null when it is missing
      */
     public function exif(?string $key = null): array|string|null
     {
-        return $this->alterate(__FUNCTION__, $key);
+        return $this->retrieve(__FUNCTION__, $key);
     }
 
     /**
@@ -347,11 +347,11 @@ trait DefaultAlterations
      * Retrieve the iptc data from the image.
      *
      * @param string|null $key The key to retrieve or null to retrieve all
-     * @return array|string|null The iptc data or a single value if $key is set
+     * @return array|string|null All the iptc data, empty when there is none, or the value of $key, null when it is missing
      */
     public function iptc(?string $key = null): array|string|null
     {
-        return $this->alterate(__FUNCTION__, $key);
+        return $this->retrieve(__FUNCTION__, $key);
     }
 
     /**
@@ -412,7 +412,7 @@ trait DefaultAlterations
     /**
      * Change the opacity of the image.
      *
-     * @param int $transparency The opacity level (0-100)
+     * @param int $transparency The opacity in percent: 100 is unchanged, 0 is fully transparent
      * @return Image
      */
     public function opacity(int $transparency): Image
@@ -423,7 +423,7 @@ trait DefaultAlterations
     }
 
     /**
-     * Get text color at a given position.
+     * Get the color of the pixel at a given position.
      * @param int $x The x-coordinate of the position
      * @param int $y The y-coordinate of the position
      * @return Color The color at the given position
@@ -530,7 +530,7 @@ trait DefaultAlterations
     }
 
     /**
-     * Rotate the image by a given number of degrees.
+     * Rotate the image by a given number of degrees, counter-clockwise.
      *
      * @param float $angle The number of degrees to rotate the image by
      * @param Color|null $background The background color to use for the uncovered area, default is transparent

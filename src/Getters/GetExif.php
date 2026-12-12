@@ -17,20 +17,16 @@ class GetExif extends Alteration implements GdAlteration, ImagickAlteration, Vip
     {
     }
 
-    protected function getExif(Image $image): array|false|string
+    protected function getExif(Image $image): mixed
     {
         if (!function_exists('exif_read_data')) {
             throw new RuntimeException("Reading Exif data is not supported by this PHP installation.");
         }
 
         $stream = $image->basePath() ?? $image->stream()->detach();
-        $data = @exif_read_data($stream);
+        $data = @exif_read_data($stream) ?: [];
 
-        if (is_array($data) && $this->key !== null) {
-            return array_key_exists($this->key, $data) ? $data[$this->key] : false;
-        }
-
-        return $data;
+        return $this->key === null ? $data : $data[$this->key] ?? null;
     }
 
     public function applyWithGd(Image $image): mixed

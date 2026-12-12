@@ -27,10 +27,6 @@ class GetIptc extends Alteration implements GdAlteration, ImagickAlteration, Vip
         return $this->getIptc($image);
     }
 
-    /**
-     * @param  Image  $image
-     * @return array|false|mixed|null
-     */
     private function getIptc(Image $image): mixed
     {
         if (!function_exists('iptcparse')) {
@@ -38,7 +34,9 @@ class GetIptc extends Alteration implements GdAlteration, ImagickAlteration, Vip
         }
 
         $info = [];
-        @getimagesize($image->basePath(), $info);
+        if ($image->basePath() !== null) {
+            @getimagesize($image->basePath(), $info);
+        }
 
         $data = [];
 
@@ -72,11 +70,7 @@ class GetIptc extends Alteration implements GdAlteration, ImagickAlteration, Vip
             }
         }
 
-        if ($this->key !== null && is_array($data)) {
-            $data = array_key_exists($this->key, $data) ? $data[$this->key] : false;
-        }
-
-        return $data;
+        return $this->key === null ? $data : $data[$this->key] ?? null;
     }
 
     public function applyWithVips(Image $image): mixed

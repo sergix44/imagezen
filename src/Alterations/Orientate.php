@@ -30,6 +30,7 @@ class Orientate extends Alteration implements GdAlteration, ImagickAlteration, V
             6 => $image->rotate(270),
             7 => $image->rotate(90)->flip(),
             8 => $image->rotate(90),
+            default => null,
         };
     }
 

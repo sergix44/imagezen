@@ -14,6 +14,7 @@ use SergiX44\ImageZen\Exceptions\CannotLoadImageException;
 use SergiX44\ImageZen\Exceptions\FormatNotSupportedException;
 use SergiX44\ImageZen\Format;
 use SergiX44\ImageZen\Image;
+use SergiX44\ImageZen\Support\Common;
 
 class Imagick implements Driver
 {
@@ -53,7 +54,7 @@ class Imagick implements Driver
         $imagick->setBackgroundColor(new \ImagickPixel('transparent'));
 
         try {
-            if (file_exists($path)) {
+            if (Common::isLocalFile($path)) {
                 $imagick->readImage($path);
                 $imagick->setImageType(defined('\Imagick::IMGTYPE_TRUECOLORALPHA') ? \Imagick::IMGTYPE_TRUECOLORALPHA : \Imagick::IMGTYPE_TRUECOLORMATTE);
             } elseif (filter_var($path, FILTER_VALIDATE_URL)) {

@@ -170,6 +170,15 @@ it('can colorize an image', function ($driver, $file) {
     unlink($out);
 })->with('drivers', 'baboon');
 
+it('rejects colorize levels out of range', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make($file, $driver);
+
+    expect(fn () => $image->colorize(0, 0, 101))
+        ->toThrow(InvalidArgumentException::class, 'Blue must be between -100 and 100');
+})->with('drivers', 'tile');
+
 it('can change image contrast', function ($driver, $file) {
     [$out, $expected] = prepare($this, 'baboon_contrast_50', $driver);
 
@@ -446,6 +455,53 @@ it('can get the exif of an image', function ($driver, $file) {
     expect($exif['FileType'])->toBe(2);
 })->with('drivers', 'exif');
 
+it('returns null for a missing exif key', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    expect(Image::make($file, $driver)->exif('NotAnExifKey'))->toBeNull();
+})->with('drivers', 'exif');
+
+it('returns no exif data for an image without it', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make($file, $driver);
+
+    expect($image->exif())->toBe([])
+        ->and($image->exif('Model'))->toBeNull();
+})->with('drivers', 'tile');
+
+it('can get the iptc of an image', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make($file, $driver);
+
+    expect($image->iptc())->toBeArray()->toHaveKey('Caption')
+        ->and($image->iptc('AuthorByline'))->toBe('Oliver Vogel')
+        ->and($image->iptc('Caption'))->toBeNull()
+        ->and($image->iptc('NotAnIptcKey'))->toBeNull();
+})->with('drivers', 'exif');
+
+it('returns no iptc data for an image not loaded from a file', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make(file_get_contents($file), $driver);
+
+    expect($image->iptc())->toBe([])
+        ->and($image->iptc('AuthorByline'))->toBeNull();
+})->with('drivers', 'exif');
+
+it('leaves an upright image unchanged when orientating', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    // exif.jpg has an Exif orientation of 1: already upright
+    $image = Image::make($file, $driver);
+    $size = [$image->width(), $image->height()];
+
+    $image->orientate();
+
+    expect([$image->width(), $image->height()])->toBe($size);
+})->with('drivers', 'exif');
+
 it('can orientate an image', function ($driver, $file) {
     prepare($this, '_', $driver);
 
@@ -542,6 +598,15 @@ it('can rotate an image', function ($driver, $file) {
         ->imageSimilarTo($expected, 98);
     unlink($out);
 })->with('drivers', 'baboon');
+
+it('can rotate an image by a fraction of a degree', function ($driver) {
+    prepare($this, '_', $driver);
+
+    // a 1000px wide strip turned by 0.9 degrees grows to about 26px tall: cut to 0 degrees it would stay 10px
+    $image = Image::canvas(1000, 10, Color::red(), $driver)->rotate(0.9);
+
+    expect($image->height())->toBeGreaterThan(20);
+})->with('drivers');
 
 it('can resize canvas of an image small', function ($driver, $file) {
     [$out, $expected] = prepare($this, 'fruit_resize_canvas_small', $driver);
@@ -659,6 +724,16 @@ it('it can load a data uri string', function ($driver, $file) {
 
     $image = Image::make($b64, $driver);
     expect($image->width())->toBe(16)->and($image->height())->toBe(16);
+})->with('drivers', 'tile');
+
+it('can load image bytes', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make(file_get_contents($file), $driver);
+
+    expect($image->width())->toBe(16)
+        ->and($image->height())->toBe(16)
+        ->and($image->basePath())->toBeNull();
 })->with('drivers', 'tile');
 
 it('can draw a text with a background', function ($driver, $file) {

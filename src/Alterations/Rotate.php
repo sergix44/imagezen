@@ -22,7 +22,7 @@ class Rotate extends Alteration implements GdAlteration, ImagickAlteration, Vips
     public static string $id = 'rotate';
 
     public function __construct(
-        protected int $angle,
+        protected float $angle,
         protected Color $background
     ) {
     }

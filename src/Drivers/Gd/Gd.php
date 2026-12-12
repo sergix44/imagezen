@@ -60,7 +60,7 @@ class Gd implements Driver
      */
     public function loadImageFrom(string $path): GdImage
     {
-        if (file_exists($path) || filter_var($path, FILTER_VALIDATE_URL) !== false) {
+        if (Common::isLocalFile($path) || filter_var($path, FILTER_VALIDATE_URL) !== false) {
             $data = file_get_contents($path);
             $this->data = getimagesizefromstring($data);
             $resource = imagecreatefromstring($data);

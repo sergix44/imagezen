@@ -11,8 +11,8 @@ class CircleShape extends EllipseShape
 
     public static string $shape = Circle::class;
 
-    public function __construct(int $width, int $x, int $y, ?Closure $callback = null)
+    public function __construct(int $diameter, int $x, int $y, ?Closure $callback = null)
     {
-        parent::__construct($width, $width, $x, $y, $callback);
+        parent::__construct($diameter, $diameter, $x, $y, $callback);
     }
 }

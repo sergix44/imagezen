@@ -16,6 +16,7 @@ use SergiX44\ImageZen\Drivers\Driver;
 use SergiX44\ImageZen\Drivers\DriverSwitcher;
 use SergiX44\ImageZen\Exceptions\AlterationAlreadyRegistered;
 use SergiX44\ImageZen\Exceptions\InvalidAlterationException;
+use SergiX44\ImageZen\Support\Common;
 
 class Image
 {
@@ -47,7 +48,7 @@ class Image
         }
 
         if (is_string($image)) {
-            if (file_exists($image)) {
+            if (Common::isLocalFile($image)) {
                 $this->basePath = $image;
             }
 
@@ -60,9 +61,9 @@ class Image
     }
 
     /**
-     * Initialize a new Image instance from a file path or a resource.
+     * Initialize a new Image instance from a file path, a URL, a data URI, image bytes or a native image.
      *
-     * @param GdImage|Imagick|VipsImage|string $image The image path or resource.
+     * @param GdImage|Imagick|VipsImage|string $image A file path, a URL, a data URI, image bytes, or a native image.
      * @param Backend $driver The backend to use, default is GD.
      * @return Image
      */
@@ -130,14 +131,25 @@ class Image
      */
     public function alterate(string $alteration, ...$args): mixed
     {
+        return $this->retrieve($alteration, ...$args) ?? $this;
+    }
+
+    /**
+     * Apply an alteration and return its value as is: unlike alterate(), null is not replaced by the image.
+     *
+     * @param string $alteration
+     * @param ...$args
+     * @return mixed
+     */
+    protected function retrieve(string $alteration, ...$args): mixed
+    {
         if (!array_key_exists($alteration, $this->alterations)) {
             throw new InvalidArgumentException('Alteration not found');
         }
 
         $instance = $this->alterations[$alteration]::make(...$args);
-        $value = $this->driver->apply($instance, $this);
 
-        return $value ?? $this;
+        return $this->driver->apply($instance, $this);
     }
 
     /**

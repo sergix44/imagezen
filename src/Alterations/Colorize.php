@@ -24,13 +24,13 @@ class Colorize extends Alteration implements GdAlteration, ImagickAlteration, Vi
     public function __construct(int $red, int $green, int $blue)
     {
         if ($red < -100 || $red > 100) {
-            throw new InvalidArgumentException('Red must be between 0 and 255');
+            throw new InvalidArgumentException('Red must be between -100 and 100');
         }
         if ($green < -100 || $green > 100) {
-            throw new InvalidArgumentException('Green must be between 0 and 255');
+            throw new InvalidArgumentException('Green must be between -100 and 100');
         }
         if ($blue < -100 || $blue > 100) {
-            throw new InvalidArgumentException('Blue must be between 0 and 255');
+            throw new InvalidArgumentException('Blue must be between -100 and 100');
         }
         $this->red = $red;
         $this->green = $green;
