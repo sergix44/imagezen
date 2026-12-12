@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-    <id>https://your-docusaurus-test-site.com/imagezen/blog</id>
+    <id>https://sergix44.github.io/imagezen/blog</id>
     <title>ImageZen Blog</title>
     <updated>2023-09-16T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
-    <link rel="alternate" href="https://your-docusaurus-test-site.com/imagezen/blog"/>
+    <link rel="alternate" href="https://sergix44.github.io/imagezen/blog"/>
     <subtitle>ImageZen Blog</subtitle>
-    <icon>https://your-docusaurus-test-site.com/imagezen/img/favicon.ico</icon>
+    <icon>https://sergix44.github.io/imagezen/img/favicon.png</icon>
     <entry>
         <title type="html"><![CDATA[Hello World]]></title>
-        <id>https://your-docusaurus-test-site.com/imagezen/blog/hello-world</id>
-        <link href="https://your-docusaurus-test-site.com/imagezen/blog/hello-world"/>
+        <id>https://sergix44.github.io/imagezen/blog/hello-world</id>
+        <link href="https://sergix44.github.io/imagezen/blog/hello-world"/>
         <updated>2023-09-16T00:00:00.000Z</updated>
         <summary type="html"><![CDATA[👋]]></summary>
         <content type="html"><![CDATA[<p>👋</p>

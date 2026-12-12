@@ -1,0 +1,79 @@
+# ImageZen
+
+> ImageZen is a PHP 8.3+ image manipulation library with one fluent, typed API on top of GD, Imagick and libvips.
+
+Every page below is also served as Markdown: add `.md` to its URL. `llms-full.txt` holds all of them in one file.
+
+Key facts for writing code with ImageZen:
+
+- Install with `composer require sergix44/imagezen`. Namespace `SergiX44\ImageZen`, entry point `Image::make($source, Backend::GD)`, where `$source` is a file path, a URL, a data URI, image bytes or a native image, or `Image::canvas($width, $height)`.
+- Methods that change the image return the same `Image` instance, so calls chain. Getters (`width()`, `height()`, `mime()`, `filesize()`, `exif()`, `iptc()`, `pickColor()`, `basePath()`) return values instead. `exif($key)` and `iptc($key)` return `null` for missing data.
+- Output with `save($path, Format::PNG, $quality)`, `stream()` (PSR-7 stream), `base64()` (data URI) or `response()` (PSR-7 response). `Format::JPG` is the JPEG case, there is no `Format::JPEG`.
+- Colors are `SergiX44\ImageZen\Draws\Color` objects: `Color::from('#ff0000')`, `Color::rgba(255, 0, 0, 0.5)`, `Color::red()`. Methods never take color strings directly.
+- Anchors use the `SergiX44\ImageZen\Draws\Position` enum. Coordinates start at the top-left corner, y grows downwards. `crop()` x/y is the top-left corner of the crop. `rotate()` turns counter-clockwise for positive angles.
+- Backends: `Backend::GD` (default), `Backend::IMAGICK`, `Backend::VIPS` (needs libvips and ext-ffi). `switchTo()` converts an image between them.
+
+## Table of Contents
+
+- [Getting started](https://sergix44.github.io/imagezen/docs/getting-started.md): Install ImageZen, load an image, change it with chained method calls and save the result.
+- [Core concepts](https://sergix44.github.io/imagezen/docs/concepts.md): How ImageZen works - the Image object, coordinates, positions and anchors, resize constraints, snapshots, cloning and memory.
+- [Loading and saving](https://sergix44.github.io/imagezen/docs/loading-and-saving.md): Every source Image::make() accepts, blank canvases, and how to save, stream or send an image, with the quality setting of each format.
+- [Colors](https://sergix44.github.io/imagezen/docs/colors.md): The Color class - create colors from hex, rgb() and rgba() strings or channel values, the named colors, transparency, and comparing colors.
+- [Drawing text and shapes](https://sergix44.github.io/imagezen/docs/drawing.md): Write text with fonts, alignment, rotation, outline, background and shadow, fit text into a box, and draw lines, rectangles, circles, ellipses and ...
+- [Backends and formats](https://sergix44.github.io/imagezen/docs/supported-formats.md): Choose between the GD, Imagick and libvips backends, switch an image between them, set up libvips, and see which formats each backend reads and wri...
+- [Extending](https://sergix44.github.io/imagezen/docs/extend.md): Add your own methods to ImageZen with alterations, one implementation per backend, and bundle method calls into reusable filters.
+- [Errors](https://sergix44.github.io/imagezen/docs/errors.md): The exceptions ImageZen throws, when each one happens and how to fix it.
+- [`make()`](https://sergix44.github.io/imagezen/docs/alterations/make.md): Initialize a new Image instance from a file path, a URL, a data URI, image bytes or a native image object.
+- [`canvas()`](https://sergix44.github.io/imagezen/docs/alterations/canvas.md): Initialize an empty canvas.
+- [`save()`](https://sergix44.github.io/imagezen/docs/alterations/save.md): Save the image to a file.
+- [`stream()`](https://sergix44.github.io/imagezen/docs/alterations/stream.md): Get the image as stream.
+- [`base64()`](https://sergix44.github.io/imagezen/docs/alterations/base64.md): Return the image as a base64 data URI, ready to use as the `src` of an image or in a CSS `url()`.
+- [`response()`](https://sergix44.github.io/imagezen/docs/alterations/response.md): Return a PSR-7 response with the image as body.
+- [`destroy()`](https://sergix44.github.io/imagezen/docs/alterations/destroy.md): Clear the image from memory, after this the image is no longer usable.
+- [`resize()`](https://sergix44.github.io/imagezen/docs/alterations/resize.md): Resizes current image based on given width and/or height. To constraint the resize command, pass an optional Closure callback as third parameter.
+- [`widen()`](https://sergix44.github.io/imagezen/docs/alterations/widen.md): Widen the image to the given width.
+- [`heighten()`](https://sergix44.github.io/imagezen/docs/alterations/heighten.md): Heighten the image to the given height.
+- [`fit()`](https://sergix44.github.io/imagezen/docs/alterations/fit.md): Resize and crop the image to exactly the given size, keeping its proportions: the image covers the whole area and what sticks out is cut away.
+- [`crop()`](https://sergix44.github.io/imagezen/docs/alterations/crop.md): Cut out a rectangular part of the image. Without `x` and `y`, the part is taken from the center of the image.
+- [`resizeCanvas()`](https://sergix44.github.io/imagezen/docs/alterations/resizeCanvas.md): Resize the boundaries of the current image to given width and height. An anchor can be defined to determine from what point of the image the resizi...
+- [`trim()`](https://sergix44.github.io/imagezen/docs/alterations/trim.md): Cut away borders of a single color, such as the white space around a scan.
+- [`rotate()`](https://sergix44.github.io/imagezen/docs/alterations/rotate.md): Rotate the image by a given number of degrees.
+- [`flip()`](https://sergix44.github.io/imagezen/docs/alterations/flip.md): Flip the image along the horizontal or vertical axis.
+- [`orientate()`](https://sergix44.github.io/imagezen/docs/alterations/orientate.md): Rotate and flip the image as its Exif orientation says, so it is shown upright.
+- [`brightness()`](https://sergix44.github.io/imagezen/docs/alterations/brightness.md): Changes the brightness of the image.
+- [`contrast()`](https://sergix44.github.io/imagezen/docs/alterations/contrast.md): Changes the contrast of the image.
+- [`gamma()`](https://sergix44.github.io/imagezen/docs/alterations/gamma.md): Apply a gamma correction to the image.
+- [`colorize()`](https://sergix44.github.io/imagezen/docs/alterations/colorize.md): Alters the colors of the image using a colorize effect.
+- [`greyscale()`](https://sergix44.github.io/imagezen/docs/alterations/greyscale.md): Convert the image to greyscale. The alpha channel is kept.
+- [`invert()`](https://sergix44.github.io/imagezen/docs/alterations/invert.md): Invert the colors of the image, like a photographic negative. The alpha channel is kept.
+- [`opacity()`](https://sergix44.github.io/imagezen/docs/alterations/opacity.md): Change the opacity of the image.
+- [`limitColors()`](https://sergix44.github.io/imagezen/docs/alterations/limitColors.md): Limit the number of colors of the image.
+- [`blur()`](https://sergix44.github.io/imagezen/docs/alterations/blur.md): Apply a blur effect to the image.
+- [`heavyBlur()`](https://sergix44.github.io/imagezen/docs/alterations/heavyBlur.md): Apply a heavy blur effect to the image.
+- [`sharpen()`](https://sergix44.github.io/imagezen/docs/alterations/sharpen.md): Sharpen the image.
+- [`pixelate()`](https://sergix44.github.io/imagezen/docs/alterations/pixelate.md): Pixelate a given part of the image.
+- [`interlace()`](https://sergix44.github.io/imagezen/docs/alterations/interlace.md): Save the image as interlaced PNG or GIF, or as progressive JPEG, so browsers can show a preview while it loads. It only affects formats that suppor...
+- [`insert()`](https://sergix44.github.io/imagezen/docs/alterations/insert.md): Insert another image on top of the current image.
+- [`mask()`](https://sergix44.github.io/imagezen/docs/alterations/mask.md): Make parts of the image transparent, following another image.
+- [`fill()`](https://sergix44.github.io/imagezen/docs/alterations/fill.md): Fill the image with a given color or image.
+- [`pixel()`](https://sergix44.github.io/imagezen/docs/alterations/pixel.md): Change color of a single pixel.
+- [`line()`](https://sergix44.github.io/imagezen/docs/alterations/line.md): Draw a line shape on the image.
+- [`rectangle()`](https://sergix44.github.io/imagezen/docs/alterations/rectangle.md): Draw a rectangle shape on the image.
+- [`circle()`](https://sergix44.github.io/imagezen/docs/alterations/circle.md): Draw a circle shape on the image.
+- [`ellipse()`](https://sergix44.github.io/imagezen/docs/alterations/ellipse.md): Draw an ellipse shape on the image.
+- [`polygon()`](https://sergix44.github.io/imagezen/docs/alterations/polygon.md): Draw a polygon shape on the image.
+- [`text()`](https://sergix44.github.io/imagezen/docs/alterations/text.md): Write text to the image.
+- [`fitText()`](https://sergix44.github.io/imagezen/docs/alterations/fitText.md): Write text to the image and fit it into the given dimensions.
+- [`width()`](https://sergix44.github.io/imagezen/docs/alterations/width.md): Get the image width.
+- [`height()`](https://sergix44.github.io/imagezen/docs/alterations/height.md): Get the image height.
+- [`mime()`](https://sergix44.github.io/imagezen/docs/alterations/mime.md): Get the MIME type of the format the image was loaded from, such as `image/jpeg`. A canvas reports `image/png`, and so does an image after...
+- [`filesize()`](https://sergix44.github.io/imagezen/docs/alterations/filesize.md): Get the image size in bytes.
+- [`pickColor()`](https://sergix44.github.io/imagezen/docs/alterations/pickColor.md): Get the color of the pixel at a given position, with its transparency.
+- [`exif()`](https://sergix44.github.io/imagezen/docs/alterations/exif.md): Retrieve the Exif data of the image, such as the camera model or the orientation.
+- [`iptc()`](https://sergix44.github.io/imagezen/docs/alterations/iptc.md): Retrieve the IPTC data of the image: the caption, keywords, author and copyright that photo agencies and editors add.
+- [`basePath()`](https://sergix44.github.io/imagezen/docs/alterations/basePath.md): Get the path of the file the image was loaded from. Images loaded from a URL, a data URI or a native object, and canvases, return `null`.
+- [`backup()`](https://sergix44.github.io/imagezen/docs/alterations/backup.md): Store a snapshot of the image for future restoration.
+- [`reset()`](https://sergix44.github.io/imagezen/docs/alterations/reset.md): Restore a snapshot of the image.
+- [`switchTo()`](https://sergix44.github.io/imagezen/docs/alterations/switchTo.md): Convert the image to another backend.
+- [`filter()`](https://sergix44.github.io/imagezen/docs/alterations/filter.md): Apply a filter to the image.
+- [`register()`](https://sergix44.github.io/imagezen/docs/alterations/register.md): Register one or more custom alterations on this image, so they can be called as methods.

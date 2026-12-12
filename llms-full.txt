@@ -1,0 +1,2767 @@
+# ImageZen
+
+> ImageZen is a PHP 8.3+ image manipulation library with one fluent, typed API on top of GD, Imagick and libvips.
+
+This file contains all documentation content in a single document following the llmstxt.org standard.
+
+## Getting started
+
+ImageZen is a PHP library to load, change and save images. You call the same methods whichever image backend does the
+work: GD, Imagick or libvips.
+
+It started as a fork of [Intervention Image](https://github.com/intervention/image) and keeps most of its method names, with
+a typed API built on enums, named arguments and a `Color` object.
+
+- **Three backends**: GD, Imagick and libvips behind one API. You can [switch](https://sergix44.github.io/imagezen/docs/supported-formats.md#switching-backends) an
+  image from one to another at any point.
+- **Extensible**: add your own [methods and filters](https://sergix44.github.io/imagezen/docs/extend.md) and call them like the built-in ones.
+- **Typed**: enums for formats, positions and backends instead of magic strings.
+- **Tested**: the output of every method is compared with reference images on each backend.
+
+### Requirements
+
+- PHP 8.3 or later, with the `fileinfo` extension.
+- At least one backend:
+  - `ext-gd` for GD, the default. Most PHP builds include it.
+  - `ext-imagick` for Imagick.
+  - `ext-ffi`, the libvips library and the `jcupitt/vips` package for libvips. See
+    [Setting up libvips](https://sergix44.github.io/imagezen/docs/supported-formats.md#setting-up-libvips).
+
+### Installation
+
+```bash
+composer require sergix44/imagezen
+```
+
+### Your first image
+
+```php
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+Image::make('photos/beach.jpg')   // load a file, a URL or a data URI
+    ->orientate()                 // turn it upright, as the camera's Exif data says
+    ->fit(1200, 630)              // resize and crop to exactly 1200x630
+    ->sharpen(10)
+    ->save('public/beach.webp', Format::WEBP, 80);
+```
+
+`Image::make()` loads an image with GD. Pass a backend to use another one:
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('photos/beach.jpg', Backend::VIPS);
+```
+
+To start from an empty image instead, use `Image::canvas()`:
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Image;
+
+$image = Image::canvas(800, 400, Color::white());
+```
+
+### Methods and getters
+
+Methods that change the image return the same `Image` instance, so you can chain them. The image is changed in
+place: `$image->blur(10)` changes `$image` itself.
+
+Getters return a value instead, so they end a chain:
+
+```php
+$image = Image::make('photos/beach.jpg');
+
+$image->width();       // 4032
+$image->height();      // 3024
+$image->mime();        // "image/jpeg"
+$image->exif('Model'); // "Pixel 9"
+```
+
+To keep the original while you change a copy, clone the image, or take a [snapshot](https://sergix44.github.io/imagezen/docs/concepts.md#snapshots):
+
+```php
+$thumbnail = (clone $image)->fit(200, 200);
+```
+
+### Where to go next
+
+- [Core concepts](https://sergix44.github.io/imagezen/docs/concepts.md): coordinates, positions, constraints and snapshots.
+- [Loading and saving](https://sergix44.github.io/imagezen/docs/loading-and-saving.md): every input source and output format.
+- [Colors](https://sergix44.github.io/imagezen/docs/colors.md) and [Drawing text and shapes](https://sergix44.github.io/imagezen/docs/drawing.md).
+- [Methods](/docs/category/available-methods): the reference of every method, grouped by what it does.
+
+### Docs for AI agents
+
+These docs are also published for coding agents, following the [llms.txt](https://llmstxt.org) convention:
+
+- [`llms.txt`](pathname:///llms.txt): an index of every page, with a short summary of each.
+- [`llms-full.txt`](pathname:///llms-full.txt): the whole documentation in one Markdown file.
+- Every page as Markdown: add `.md` to its URL, for example
+  [`/docs/getting-started.md`](pathname:///docs/getting-started.md).
+
+---
+
+## Core concepts
+
+### The `Image` object
+
+Every operation goes through an instance of `SergiX44\ImageZen\Image`. It wraps the native image of its backend: a
+`GdImage`, an `Imagick` object or a `Jcupitt\Vips\Image`.
+
+- Methods that change the image change it in place and return the same instance.
+- Getters, such as `width()` or `pickColor()`, return a value.
+- `getCore()` returns the native image, for anything ImageZen does not cover. `getDriver()` returns the driver of the
+  backend in use.
+
+You can also pass a native image to `Image::make()`: the backend is picked from its class.
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make(imagecreatefrompng('logo.png')); // uses GD
+$image = Image::make(new Imagick('logo.png'));        // uses Imagick
+```
+
+Each method is an *alteration*: a class registered on the image under a name. Calling `$image->blur(10)` runs
+`$image->alterate('blur', 10)`, which finds the `blur` alteration and runs the implementation of the current backend.
+This is also how you [add your own methods](https://sergix44.github.io/imagezen/docs/extend.md).
+
+### Coordinates
+
+Coordinates are in pixels. The origin `(0, 0)` is the top-left corner of the image, `x` grows to the right and `y`
+grows downwards.
+
+```php
+$image->crop(300, 200, 50, 100); // a 300x200 area whose top-left corner is at x=50, y=100
+$image->pixel(Color::red(), 0, 0); // the top-left pixel
+```
+
+### Positions
+
+`SergiX44\ImageZen\Draws\Position` names a point of a rectangle. Some cases are aliases of each other:
+
+| Point            | Cases                                   |
+|------------------|-----------------------------------------|
+| Top-left corner  | `Position::TOP_LEFT`                    |
+| Middle of top    | `Position::TOP`, `Position::TOP_MIDDLE` |
+| Top-right corner | `Position::TOP_RIGHT`                   |
+| Middle of left   | `Position::LEFT`, `Position::CENTER_LEFT` |
+| Center           | `Position::CENTER`, `Position::CENTER_MIDDLE` |
+| Middle of right  | `Position::RIGHT`, `Position::CENTER_RIGHT` |
+| Bottom-left      | `Position::BOTTOM_LEFT`                 |
+| Middle of bottom | `Position::BOTTOM`, `Position::BOTTOM_MIDDLE` |
+| Bottom-right     | `Position::BOTTOM_RIGHT`                |
+
+Positions do a slightly different job depending on the method:
+
+| Method                                              | What the position decides                                    |
+|-----------------------------------------------------|--------------------------------------------------------------|
+| [`insert()`](https://sergix44.github.io/imagezen/docs/alterations/insert.md)              | Where the inserted image goes. Its `x` and `y` are offsets from that point. |
+| [`fit()`](https://sergix44.github.io/imagezen/docs/alterations/fit.md)                    | Which part of the image is kept when it is cropped.          |
+| [`resizeCanvas()`](https://sergix44.github.io/imagezen/docs/alterations/resizeCanvas.md)  | Where the current image sits on the new canvas.              |
+| [`text()`](https://sergix44.github.io/imagezen/docs/alterations/text.md)                  | Which point of the text box is placed at the given `x`, `y`. |
+| [`trim()`](https://sergix44.github.io/imagezen/docs/alterations/trim.md)                  | Which sides are trimmed: `TOP`, `RIGHT`, `BOTTOM` and `LEFT`. |
+
+#### Offsets
+
+`insert()` moves the inserted image away from the edge named by the position, towards the middle. With a center
+position, the offsets move it right and down.
+
+```php
+use SergiX44\ImageZen\Draws\Position;
+
+$photo->insert($watermark, Position::BOTTOM_RIGHT, 20, 20); // 20px from the right and from the bottom edge
+$photo->insert($watermark, Position::TOP_LEFT, 20, 20);     // 20px from the left and from the top edge
+```
+
+### Resize constraints
+
+`resize()`, `widen()`, `heighten()` and `fit()` take an optional callback that receives a
+`SergiX44\ImageZen\Draws\Constraint`. Call its methods to limit the resize:
+
+- `aspectRatio()`: keep the proportions. The image becomes as large as possible within the given width and height.
+- `upsize()`: never make the image larger than it is. Use it to create thumbnails without blowing up small images.
+
+```php
+use SergiX44\ImageZen\Draws\Constraint;
+
+$image->resize(800, 800, function (Constraint $constraint) {
+    $constraint->aspectRatio();
+    $constraint->upsize();
+});
+```
+
+Without constraints, `resize(800, 800)` stretches the image to exactly 800x800. `widen()` and `heighten()` always keep
+the aspect ratio.
+
+### Snapshots
+
+`backup()` stores a copy of the current image, and `reset()` brings it back. Snapshots can be named:
+
+```php
+$image = Image::make('photo.jpg')
+    ->backup()               // an unnamed snapshot of the original
+    ->greyscale()
+    ->backup('grey');        // a named snapshot
+
+$image->blur(10)->save('grey-blurred.jpg');
+$image->reset('grey');       // back to the greyscale image
+$image->reset();             // back to the last unnamed snapshot: the original
+```
+
+- Unnamed snapshots work as a stack: `reset()` restores the last one taken.
+- `reset()` removes the snapshot it restores, so each snapshot can be restored once. Take a new `backup()` to restore
+  it again.
+- `reset()` throws an `InvalidArgumentException` when the snapshot does not exist.
+- [`switchTo()`](https://sergix44.github.io/imagezen/docs/alterations/switchTo.md) discards every snapshot.
+
+### Copies and memory
+
+`clone` makes an independent copy, so you can make several versions of one image:
+
+```php
+$original = Image::make('photo.jpg');
+
+$large = (clone $original)->widen(1600);
+$thumb = (clone $original)->fit(200, 200);
+```
+
+PHP frees an image when the last reference to it goes away. To free a large image earlier, call `destroy()`: the
+image cannot be used afterwards.
+
+---
+
+## Loading and saving
+
+### Loading an image
+
+`Image::make()` accepts:
+
+| Source                    | Example                                              |
+|---------------------------|------------------------------------------------------|
+| A local file path         | `Image::make('photos/beach.jpg')`                    |
+| A URL                     | `Image::make('https://example.com/beach.jpg')`       |
+| A data URI                | `Image::make('data:image/png;base64,iVBORw0KGgo...')` |
+| Image bytes               | `Image::make($request->getContent())`, `Image::make(file_get_contents($path))` |
+| A native image object     | `Image::make($gdImage)`, `Image::make($imagick)`, `Image::make($vipsImage)` |
+
+The second argument picks the [backend](https://sergix44.github.io/imagezen/docs/supported-formats.md), GD by default. For a native object the backend is
+picked from its class and the argument is ignored.
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('photos/beach.jpg', Backend::IMAGICK);
+```
+
+- A URL is read with `file_get_contents()`, so it needs `allow_url_fopen` enabled. To control timeouts or headers,
+  download the image yourself and pass its bytes to `make()`.
+- When the source cannot be decoded, `make()` throws a `CannotLoadImageException`.
+- When the backend is not installed, it throws a `RuntimeException`.
+- Only images loaded from a local file remember where they came from: [`basePath()`](https://sergix44.github.io/imagezen/docs/alterations/basePath.md)
+  returns that path, and [`exif()`](https://sergix44.github.io/imagezen/docs/alterations/exif.md) and [`iptc()`](https://sergix44.github.io/imagezen/docs/alterations/iptc.md) read the metadata
+  from that file.
+
+### Creating a blank image
+
+`Image::canvas()` creates an image of the given size, transparent unless you pass a color:
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Image;
+
+$image = Image::canvas(1200, 630);                                        // transparent, GD
+$image = Image::canvas(1200, 630, Color::from('#1d2333'));                // filled
+$image = Image::canvas(1200, 630, Color::white(), Backend::VIPS);         // filled, libvips
+```
+
+### Saving and output
+
+ImageZen never picks the format from the file extension: every output method takes a `SergiX44\ImageZen\Format`,
+PNG by default. `$image->save('photo.jpg')` writes PNG data into `photo.jpg`.
+
+| Method                                         | Returns                                                     |
+|------------------------------------------------|-------------------------------------------------------------|
+| [`save($path, $format, $quality)`](https://sergix44.github.io/imagezen/docs/alterations/save.md) | `bool`, after writing the file                   |
+| [`stream($format, $quality)`](https://sergix44.github.io/imagezen/docs/alterations/stream.md)    | A PSR-7 `StreamInterface` with the encoded image |
+| [`base64($format, $quality)`](https://sergix44.github.io/imagezen/docs/alterations/base64.md)    | A data URI: `data:image/jpeg;base64,...`         |
+| [`response($format, $quality)`](https://sergix44.github.io/imagezen/docs/alterations/response.md) | A PSR-7 `ResponseInterface`, status 200, with `Content-Type` set |
+
+```php
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('photos/beach.jpg')->widen(1200);
+
+$image->save('public/beach.avif', Format::AVIF, 60);
+
+$bytes = (string) $image->stream(Format::WEBP, 80);     // the encoded image as a string
+$html = '<img src="'.$image->base64(Format::JPG).'">';  // an inline image
+return $image->response(Format::WEBP);                  // from a PSR-7 controller
+```
+
+You can save the same image several times, in different formats, and keep changing it in between.
+
+#### Quality
+
+`$quality` goes from 0 to 100 and defaults to 90. What it does depends on the format:
+
+| Format                                   | Effect of `$quality`                                               |
+|------------------------------------------|--------------------------------------------------------------------|
+| `JPG`, `WEBP`, `AVIF`, `HEIC`, `TIFF`    | Lossy quality: lower is smaller and blurrier.                      |
+| `PNG`                                    | PNG is lossless. GD maps the value to a zlib level from 0 to 9, so a higher value compresses harder. Imagick and libvips ignore it. |
+| `GIF`, `BMP`                             | Ignored.                                                           |
+
+#### Transparency
+
+PNG, WebP, AVIF, HEIC and TIFF keep the alpha channel, and GIF keeps fully transparent pixels. JPEG has no
+transparency: Imagick and libvips put transparent areas
+on white, while GD drops the alpha channel and transparent pixels show the color they hold, often black. To choose the
+background yourself, place the image on a canvas first:
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+$logo = Image::make('logo.png');
+
+Image::canvas($logo->width(), $logo->height(), Color::white())
+    ->insert($logo)
+    ->save('logo.jpg', Format::JPG);
+```
+
+### Format of the source
+
+[`mime()`](https://sergix44.github.io/imagezen/docs/alterations/mime.md) returns the MIME type of the data the image was loaded from, such as
+`image/jpeg`, or `image/png` for a canvas. Read it before saving: with Imagick, saving in another format can change
+it.
+
+---
+
+## Colors
+
+Every method that takes a color takes a `SergiX44\ImageZen\Draws\Color`, never a string or an integer. ImageZen
+converts it to the format of the backend in use.
+
+### Creating a color
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+
+// from a string
+Color::from('#ff0000');
+Color::from('#f00');                  // short hex
+Color::from('ff0000');                // the # is optional
+Color::from('rgb(255, 0, 0)');
+Color::from('rgba(255, 0, 0, 0.5)');  // half transparent
+
+// from channel values
+Color::rgb(255, 0, 0);
+Color::rgba(255, 0, 0, 0.5);
+
+// a named color
+Color::red();
+Color::transparent();
+```
+
+- Red, green and blue go from 0 to 255.
+- Alpha goes from `0.0`, fully transparent, to `1.0`, fully opaque. Colors are opaque unless you set it.
+- `Color::from()` throws an `InvalidArgumentException` for any other string: color names such as `'red'` and 8-digit
+  hex such as `#ff000080` are not supported. Use `Color::red()` and `Color::rgba()` instead.
+
+### Named colors
+
+| Method                 | Value     | Method              | Value     |
+|------------------------|-----------|---------------------|-----------|
+| `Color::transparent()` | `#000000`, alpha 0 | `Color::white()`  | `#ffffff` |
+| `Color::black()`       | `#000000` | `Color::gray()`, `Color::grey()` | `#808080` |
+| `Color::silver()`      | `#c0c0c0` | `Color::red()`      | `#ff0000` |
+| `Color::maroon()`      | `#800000` | `Color::brown()`    | `#a52a2a` |
+| `Color::orange()`      | `#ffa500` | `Color::gold()`     | `#ffd700` |
+| `Color::yellow()`      | `#ffff00` | `Color::olive()`    | `#808000` |
+| `Color::green()`, `Color::lime()` | `#00ff00` | `Color::greenDark()` | `#008000` |
+| `Color::teal()`        | `#008080` | `Color::cyan()`, `Color::aqua()` | `#00ffff` |
+| `Color::blue()`        | `#0000ff` | `Color::navy()`     | `#000080` |
+| `Color::purple()`      | `#800080` | `Color::magenta()`, `Color::fuchsia()` | `#ff00ff` |
+| `Color::pink()`        | `#ffc0cb` | `Color::beige()`    | `#f5f5dc` |
+| `Color::wheat()`       | `#f5deb3` |                     |           |
+
+### Reading and changing a color
+
+The channels are public properties, and each has a setter that returns the color:
+
+```php
+$color = Color::from('#336699');
+
+$color->red;    // 51
+$color->alpha;  // 1.0
+$color->toHex(); // "#336699", without the alpha
+
+$faded = $color->copy()->setAlpha(0.4); // the setters change the color itself: copy it first to keep the original
+```
+
+[`pickColor()`](https://sergix44.github.io/imagezen/docs/alterations/pickColor.md) returns the color of a pixel as a `Color`.
+
+### Comparing colors
+
+`differs()` tells whether two colors differ by more than a tolerance, from 0 (any difference counts) to 100:
+
+```php
+$background = $image->pickColor(0, 0);
+
+if ($background->differs(Color::white(), tolerance: 5)) {
+    // the corner is neither white nor almost white
+}
+```
+
+[`trim()`](https://sergix44.github.io/imagezen/docs/alterations/trim.md) uses the same tolerance to decide which pixels match the border color.
+
+### GD color integers
+
+`Color::fromInt()` reads a color in the integer format of GD, as returned by `imagecolorat()`: `0xAARRGGBB`, where the
+alpha byte goes from 0, opaque, to 127, transparent.
+
+---
+
+## Drawing text and shapes
+
+Drawing methods take the shape's position, plus an optional callback that styles it. The callback receives an object
+whose methods each return the object, so they can be chained.
+
+### Text
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Draws\Position;
+use SergiX44\ImageZen\Draws\Text;
+use SergiX44\ImageZen\Image;
+
+Image::canvas(1200, 630, Color::from('#1d2333'))
+    ->text('Hello from ImageZen', 600, 315, function (Text $text) {
+        $text->font('fonts/Inter-Bold.ttf')
+            ->size(72)
+            ->color(Color::white())
+            ->align(Position::CENTER);
+    })
+    ->save('card.png');
+```
+
+#### Text options
+
+| Method                                      | Default                     | Effect                                             |
+|---------------------------------------------|-----------------------------|----------------------------------------------------|
+| `font(?string $path)`                       | Liberation Sans Regular     | Path to a TrueType or OpenType font file.          |
+| `size(int $size)`                           | `12`                        | Font size in pixels.                               |
+| `color(Color $color)`                       | `Color::black()`            | Text color.                                        |
+| `align(Position $align)`                    | `Position::TOP_LEFT`        | Which point of the text is placed at `x`, `y`. See below. |
+| `angle(int $angle)`                         | `0`                         | Rotation in degrees, counter-clockwise.            |
+| `stroke(float $width, ?Color $color)`       | none                        | An outline around the letters, white unless you pass a color. |
+| `background(?Color $color)`                 | none                        | A filled rectangle behind each line, white unless you pass a color. |
+| `shadow(int $x, int $y, ?Color $color)`     | none                        | A copy of the text offset by `x`, `y`, black unless you pass a color. |
+| `interline(float $interline)`               | the font's default          | Line height of multi-line text, as a multiple of the font size. |
+
+ImageZen ships with Liberation Sans Regular, so text works without any font installed.
+
+#### Where the text goes
+
+With the default alignment and no angle, `x` and `y` are where the first line's **baseline** starts, as in GD's
+`imagettftext()`: the letters sit above `y`. To place the top of the text at `y`, set an alignment explicitly.
+
+Any other alignment, or any angle, places that point of the text box at `x`, `y`:
+
+```php
+// the center of the text on the center of the image
+$image->text('Centered', intdiv($image->width(), 2), intdiv($image->height(), 2), function (Text $text) {
+    $text->align(Position::CENTER);
+});
+
+// the top-right corner of the text 20 pixels from the top-right corner of the image
+$image->text('Top right', $image->width() - 20, 20, function (Text $text) {
+    $text->align(Position::TOP_RIGHT);
+});
+```
+
+#### Multi-line text
+
+Split lines with `"\n"`. `interline()` changes the space between them:
+
+```php
+$image->text("First line\nSecond line", 40, 80, function (Text $text) {
+    $text->size(32)->interline(1.5);
+});
+```
+
+#### Fitting text into a box
+
+[`fitText()`](https://sergix44.github.io/imagezen/docs/alterations/fitText.md) writes text inside a box and makes it smaller until it fits, starting from the
+size set in the callback. The box is a `SergiX44\ImageZen\Draws\Size` whose pivot is its top-left corner:
+
+```php
+use SergiX44\ImageZen\Draws\Size;
+use SergiX44\ImageZen\Shapes\Point;
+
+$image->fitText($title, new Size(1000, 200, new Point(100, 80)), function (Text $text) {
+    $text->size(96)->color(Color::white()); // the largest size to try
+});
+```
+
+### Shapes
+
+| Method                                               | Draws                                                    | Callback receives |
+|------------------------------------------------------|----------------------------------------------------------|-------------------|
+| [`line($x1, $y1, $x2, $y2)`](https://sergix44.github.io/imagezen/docs/alterations/line.md) | A line between two points                                | `Shapes\Line`     |
+| [`rectangle($x1, $y1, $x2, $y2)`](https://sergix44.github.io/imagezen/docs/alterations/rectangle.md) | A rectangle from its top-left to its bottom-right corner | `Shapes\Rectangle` |
+| [`circle($diameter, $x, $y)`](https://sergix44.github.io/imagezen/docs/alterations/circle.md) | A circle centered on `x`, `y`                         | `Shapes\Circle`   |
+| [`ellipse($width, $height, $x, $y)`](https://sergix44.github.io/imagezen/docs/alterations/ellipse.md) | An ellipse centered on `x`, `y`               | `Shapes\Ellipse`  |
+| [`polygon($points)`](https://sergix44.github.io/imagezen/docs/alterations/polygon.md)      | A closed shape through the given points                  | `Shapes\Polygon`  |
+| [`pixel($color, $x, $y)`](https://sergix44.github.io/imagezen/docs/alterations/pixel.md)   | A single pixel                                           | no callback       |
+
+Rectangles, circles, ellipses and polygons take the same options:
+
+| Method                               | Default                  | Effect                     |
+|--------------------------------------|--------------------------|----------------------------|
+| `background(Color $color)`           | `Color::transparent()`   | Fill color.                |
+| `border(int $width, ?Color $color)`  | 1 pixel, black           | Outline. `border(0)` removes it. |
+
+Lines take `width(int $width)` and `color(Color $color)`, 1 pixel and black by default. A line has no background:
+calling `background()` on it throws an `InvalidArgumentException`.
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Shapes\Circle;
+use SergiX44\ImageZen\Shapes\Line;
+use SergiX44\ImageZen\Shapes\Polygon;
+
+$image
+    ->circle(120, 200, 200, function (Circle $circle) {
+        $circle->background(Color::from('#f7dcc4'))->border(0);
+    })
+    ->line(0, 300, 400, 300, function (Line $line) {
+        $line->width(3)->color(Color::red());
+    })
+    ->polygon([[200, 40], [360, 340], [40, 340]], function (Polygon $polygon) {
+        $polygon->background(Color::rgba(178, 58, 72, 0.5))->border(2, Color::white());
+    });
+```
+
+Polygon points can be `[x, y]` pairs, `SergiX44\ImageZen\Shapes\Point` objects, or a flat list of coordinates:
+`[200, 40, 360, 340, 40, 340]`. A polygon needs at least three points.
+
+---
+
+## Backends and formats
+
+ImageZen runs every method on one of three backends, listed in the `SergiX44\ImageZen\Backend` enum:
+
+| Backend            | Needs                                          | Good for                                                      |
+|--------------------|------------------------------------------------|---------------------------------------------------------------|
+| `Backend::GD`      | `ext-gd`                                       | The default. Ships with most PHP builds.                      |
+| `Backend::IMAGICK` | `ext-imagick` and ImageMagick                  | The widest range of formats.                                  |
+| `Backend::VIPS`    | `ext-ffi`, libvips 8.15+ and `jcupitt/vips`    | Speed and low memory use on large images. See [Setting up libvips](#setting-up-libvips). |
+
+Pick the backend when you create the image. Every method works the same on all three.
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('photo.jpg');                    // GD
+$image = Image::make('photo.jpg', Backend::IMAGICK);
+$image = Image::make('photo.jpg', Backend::VIPS);
+
+$image = Image::canvas(300, 200);                     // GD
+$image = Image::canvas(300, 200, backend: Backend::VIPS);
+```
+
+When the backend is not installed, `Image::make()` throws a `RuntimeException`. To check first:
+
+```php
+if (Backend::VIPS->getDriver()->isAvailable()) {
+    // libvips is ready
+}
+```
+
+### Switching backends
+
+`switchTo()` moves an image to another backend, for example to use a format the first one cannot write:
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+Image::make('photo.jpg')       // GD
+    ->fit(800, 800)
+    ->switchTo(Backend::VIPS)  // GD cannot write HEIC
+    ->save('photo.heic', Format::HEIC);
+```
+
+- The image moves as a lossless PNG, so nothing is lost but the conversion takes time on large images.
+- `switchTo()` discards every [snapshot](https://sergix44.github.io/imagezen/docs/concepts.md#snapshots) of the image.
+- `basePath()`, and so `exif()` and `iptc()`, keep reading the original file. `mime()` reports `image/png` from then
+  on.
+
+Methods that combine two images, `insert()`, `mask()` and `fill()` with an image, need both on the same backend.
+Switch the other image first:
+
+```php
+$photo = Image::make('photo.jpg', Backend::VIPS);
+$watermark = Image::make('watermark.png')->switchTo(Backend::VIPS);
+
+$photo->insert($watermark);
+```
+
+### Setting up libvips
+
+The libvips backend talks to the [libvips](https://www.libvips.org) library through
+[php-vips](https://github.com/libvips/php-vips), which uses the PHP FFI extension.
+
+1. Install libvips 8.15 or newer:
+
+   ```bash
+   # Debian / Ubuntu
+   sudo apt-get install --no-install-recommends libvips42t64
+   # macOS
+   brew install vips
+   ```
+
+2. Require php-vips:
+
+   ```bash
+   composer require jcupitt/vips
+   ```
+
+3. Enable the `ffi` extension and allow it outside the CLI, since php-vips does not support preloading.
+   On PHP 8.3 and later php-vips also needs the stack overflow check turned off. In your `php.ini`:
+
+   ```ini
+   ffi.enable=true
+   zend.max_allowed_stack_size=-1
+   ```
+
+`Backend::VIPS` keeps images as 8-bit sRGB with an alpha channel, like the other backends, and it places text the same
+way as GD.
+
+### Formats
+
+The output formats are the cases of the `SergiX44\ImageZen\Format` enum:
+
+| Format        | GD | Imagick | libvips |
+|---------------|:--:|:-------:|:-------:|
+| `Format::PNG` | ✔  |    ✔    |    ✔    |
+| `Format::JPG` | ✔  |    ✔    |    ✔    |
+| `Format::WEBP`| ✔  |    ✔    |    ✔    |
+| `Format::GIF` | ✔  |    ✔    |    ✔    |
+| `Format::BMP` | ✔  |    ✔    |   ✔ *   |
+| `Format::TIFF`| ❌ |    ✔    |    ✔    |
+| `Format::HEIC`| ❌ |    ✔    |   ✔ *   |
+| `Format::AVIF`| ✔  |    ✔    |   ✔ *   |
+
+\* libvips saves BMP through its ImageMagick module, and HEIC and AVIF through libheif with an HEVC or AV1 encoder:
+they depend on how libvips was built. Your GD, ImageMagick and libheif builds can also leave out formats, such as AVIF
+on older GD versions.
+
+When a backend cannot write a format, saving throws a `FormatNotSupportedException`. Reading depends on the same
+libraries: each backend decodes the formats its library was built with.
+
+`Format::JPG` is the JPEG format: there is no `Format::JPEG`. Each case has two helpers:
+
+```php
+Format::JPG->name(); // "jpg", a file extension
+Format::JPG->mime(); // "image/jpeg"
+```
+
+See [Loading and saving](https://sergix44.github.io/imagezen/docs/loading-and-saving.md#quality) for what the quality setting does in each format.
+
+### Differences between backends
+
+The backends are built on different libraries, so their output is close but not identical, pixel by pixel. The tests
+check each backend against its own reference images. A few getters also behave differently:
+
+- [`filesize()`](https://sergix44.github.io/imagezen/docs/alterations/filesize.md): GD and libvips return the size of the image encoded as PNG now;
+  Imagick returns the size of the data the image was loaded from.
+- [`mime()`](https://sergix44.github.io/imagezen/docs/alterations/mime.md): GD and libvips keep reporting the format the image was loaded from. With
+  Imagick, saving in another format can change it.
+
+---
+
+## Extending
+
+There are two ways to add your own operations:
+
+- A **filter** bundles calls to existing methods, such as a watermark preset. It works on every backend.
+- An **alteration** is a new method, written against the native API of each backend you want to support.
+
+### Filters
+
+A filter implements `SergiX44\ImageZen\Filter`. Its `apply()` method receives the image:
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Draws\Position;
+use SergiX44\ImageZen\Filter;
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+class Watermark implements Filter
+{
+    public function __construct(private string $logoPath)
+    {
+    }
+
+    public function apply(Image $image): mixed
+    {
+        // load the logo with the backend of the image, so insert() can combine them
+        $logo = Image::make($this->logoPath, Backend::fromObject($image->getCore()))
+            ->widen(intdiv($image->width(), 5))
+            ->opacity(60);
+
+        return $image->insert($logo, Position::BOTTOM_RIGHT, 24, 24);
+    }
+}
+
+Image::make('photo.jpg')
+    ->filter(new Watermark('logo.png'))
+    ->save('photo-watermarked.jpg', Format::JPG);
+```
+
+`filter()` returns what `apply()` returns, or the image when `apply()` returns `null`. Return the image to keep the
+chain going.
+
+### Alterations
+
+An alteration extends `SergiX44\ImageZen\Alteration`, sets a unique `$id`, and implements one interface for each
+backend it supports:
+
+| Backend | Interface                                              | Method                                   |
+|---------|--------------------------------------------------------|------------------------------------------|
+| GD      | `SergiX44\ImageZen\Drivers\Gd\GdAlteration`            | `applyWithGd(Image $image): mixed`       |
+| Imagick | `SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration`  | `applyWithImagick(Image $image): mixed`  |
+| libvips | `SergiX44\ImageZen\Drivers\Vips\VipsAlteration`        | `applyWithVips(Image $image): mixed`     |
+
+Calling the method on a backend whose interface is missing throws an `AlterationNotImplementedException`.
+
+```php
+use Jcupitt\Vips\BandFormat;
+use SergiX44\ImageZen\Alteration;
+use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
+use SergiX44\ImageZen\Drivers\Imagick\ImagickAlteration;
+use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
+use SergiX44\ImageZen\Image;
+
+class Negative extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
+{
+    public static string $id = 'negative';
+
+    public function __construct(private bool $keepAlpha = true)
+    {
+    }
+
+    public function applyWithGd(Image $image): null
+    {
+        // GdImage, Imagick and libvips images are reached with getCore()
+        imagefilter($image->getCore(), IMG_FILTER_NEGATE);
+
+        return null;
+    }
+
+    public function applyWithImagick(Image $image): null
+    {
+        $image->getCore()->negateImage(false, \Imagick::CHANNEL_ALL - \Imagick::CHANNEL_ALPHA);
+
+        return null;
+    }
+
+    public function applyWithVips(Image $image): null
+    {
+        // libvips images are immutable: build a new one and swap it in with replaceCore()
+        $core = $image->getCore();
+        $inverted = $core->extract_band(0, ['n' => 3])->invert()->bandjoin($core->extract_band(3));
+        $this->replaceCore($image, $inverted->cast(BandFormat::UCHAR));
+
+        return null;
+    }
+}
+```
+
+- The constructor receives the arguments of the method call: `$image->negative(false)` runs
+  `new Negative(false)`.
+- Return `null` to make the method return the image, so it can be chained. Return anything else to make it a getter:
+  `$image->dominantColor()` could return a `Color`.
+- When an operation creates a new native image instead of changing the current one, as GD's `imagecrop()` does or as
+  every libvips operation does, pass the new image to `$this->replaceCore($image, $new)`.
+- libvips images in ImageZen always have four 8-bit bands: red, green, blue and alpha. Return the same layout.
+
+#### Registering an alteration
+
+Alterations are registered on each image, with `register()`. Then call them like built-in methods, or through
+`alterate()`:
+
+```php
+$image = Image::make('photo.jpg')->register(Negative::class);
+
+$image->negative();
+$image->alterate('negative', false); // the same, by id
+```
+
+- `register()` accepts several classes at once: `->register(Negative::class, Sepia::class)`.
+- Registration lasts for that image only. Images you create later need their own `register()` call, so wrap
+  `Image::make()` in a factory of your own if you use custom alterations everywhere.
+- An id can be registered once per image, and built-in ids such as `blur` are taken: registering a taken id throws an
+  `AlterationAlreadyRegistered` exception.
+- A class that does not extend `Alteration` throws an `InvalidAlterationException`.
+
+Your IDE does not know about methods called through the magic `__call()`. To get autocompletion, call `alterate()`, or
+declare the methods with `@method` tags in a subclass or a stub file.
+
+---
+
+## Errors
+
+ImageZen's own exceptions are in the `SergiX44\ImageZen\Exceptions` namespace and extend PHP's `Exception`. Invalid
+arguments throw PHP's `InvalidArgumentException`, and a missing backend or PHP extension throws a `RuntimeException`.
+
+| Exception                            | Thrown when                                                  | Fix                                                       |
+|--------------------------------------|--------------------------------------------------------------|-----------------------------------------------------------|
+| `CannotLoadImageException`           | `Image::make()` cannot decode the source: a missing file, corrupt data or a format the backend cannot read. | Check the path, or try another backend. |
+| `FormatNotSupportedException`        | The backend cannot write the format passed to `save()`, `stream()`, `base64()` or `response()`. | Pick a format from the [formats table](https://sergix44.github.io/imagezen/docs/supported-formats.md#formats), or `switchTo()` a backend that writes it. |
+| `AlterationNotImplementedException`  | A method has no implementation for the current backend. This only happens with [your own alterations](https://sergix44.github.io/imagezen/docs/extend.md#alterations). | Implement the backend's interface, or `switchTo()` a backend the alteration supports. |
+| `AlterationAlreadyRegistered`        | `register()` gets an alteration whose `$id` is already registered on the image, including the built-in ids. | Pick another `$id`.                       |
+| `InvalidAlterationException`         | `register()` gets a class that does not extend `SergiX44\ImageZen\Alteration`. | Extend `Alteration`.                       |
+| `RuntimeException`                   | The backend is not installed. Also thrown by `exif()` and `iptc()` when PHP lacks the `exif` extension or the `iptcparse()` function. | Install the extension. For libvips, see [Setting up libvips](https://sergix44.github.io/imagezen/docs/supported-formats.md#setting-up-libvips). |
+| `InvalidArgumentException`           | An argument is out of range, `Color::from()` cannot read a string, a snapshot does not exist, a method name is unknown, or `fill()` gets an image on another backend. | Read the message: it names the problem. |
+
+### Argument ranges
+
+These methods check their arguments and throw an `InvalidArgumentException` outside these ranges:
+
+| Method                                                   | Range               |
+|----------------------------------------------------------|---------------------|
+| [`blur($amount)`](https://sergix44.github.io/imagezen/docs/alterations/blur.md), [`heavyBlur($amount)`](https://sergix44.github.io/imagezen/docs/alterations/heavyBlur.md) | 1 to 100 |
+| [`brightness($level)`](https://sergix44.github.io/imagezen/docs/alterations/brightness.md), [`contrast($level)`](https://sergix44.github.io/imagezen/docs/alterations/contrast.md) | -100 to 100 |
+| [`colorize($red, $green, $blue)`](https://sergix44.github.io/imagezen/docs/alterations/colorize.md) | -100 to 100 each |
+| [`opacity($transparency)`](https://sergix44.github.io/imagezen/docs/alterations/opacity.md)    | 0 to 100            |
+| [`polygon($points)`](https://sergix44.github.io/imagezen/docs/alterations/polygon.md)          | At least 3 points, integer coordinates |
+
+### Combining images from different backends
+
+`insert()`, `mask()` and `fill()` with an image need both images on the same backend. `fill()` checks it and throws an
+`InvalidArgumentException`; the others fail with a PHP error. Call [`switchTo()`](https://sergix44.github.io/imagezen/docs/alterations/switchTo.md) on one
+of them first.
+
+---
+
+## `make()`
+
+## `make()`
+
+```php
+Image::make(GdImage|Imagick|Jcupitt\Vips\Image|string $image, [SergiX44\ImageZen\Backend $driver = SergiX44\ImageZen\Backend::GD]): SergiX44\ImageZen\Image
+```
+
+Initialize a new Image instance from a file path, a URL, a data URI, image bytes or a native image object.
+
+For a native object the backend is picked from its class. See [Loading and saving](https://sergix44.github.io/imagezen/docs/loading-and-saving.md#loading-an-image).
+
+### Parameters
+
+- `GdImage|Imagick|Jcupitt\Vips\Image|string $image`: A file path, a URL, a data URI, image bytes, or a native image.
+- `SergiX44\ImageZen\Backend $driver`: The backend to use, default is GD.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+// with default driver
+$image = Image::make('path/to/image.jpg');
+
+// with Imagick driver
+$image = Image::make('path/to/image.jpg', \SergiX44\ImageZen\Backend::IMAGICK);
+
+// with libvips driver
+$image = Image::make('path/to/image.jpg', \SergiX44\ImageZen\Backend::VIPS);
+
+// from a URL
+$image = Image::make('https://example.com/image.jpg');
+
+// from a data URI
+$image = Image::make('data:image/png;base64,iVBORw0KGgo...');
+
+// from image bytes you already have in memory, such as an upload
+$image = Image::make(file_get_contents('path/to/image.jpg'));
+
+// from a native image: GdImage, Imagick or Jcupitt\Vips\Image
+$image = Image::make(imagecreatefromjpeg('path/to/image.jpg'));
+```
+
+---
+
+## `canvas()`
+
+## `canvas()`
+
+```php
+Image::canvas(int $width, int $height, [?SergiX44\ImageZen\Draws\Color $color = null], [SergiX44\ImageZen\Backend $backend = SergiX44\ImageZen\Backend::GD]): SergiX44\ImageZen\Image
+```
+
+Initialize an empty canvas.
+
+### Parameters
+
+- `int $width`: The image width.
+- `int $height`: The image height.
+- `?SergiX44\ImageZen\Draws\Color $color`: The image background color.
+- `SergiX44\ImageZen\Backend $backend`: The backend to use, default is GD.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Image;
+
+$image = Image::canvas(300, 200); // creates a 300x200 transparent canvas
+
+$image = Image::canvas(300, 200, Color::red()); // creates a 300x200 red canvas
+
+$image = Image::canvas(300, 200, Color::red(), Backend::IMAGICK); // creates a 300x200 red canvas using Imagick
+
+$image = Image::canvas(300, 200, backend: Backend::VIPS); // creates a 300x200 transparent canvas using libvips
+```
+
+---
+
+## `save()`
+
+## `save()`
+
+```php
+->save(string $path, [SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): bool
+```
+
+Save the image to a file.
+
+:::warning
+The format is not taken from the file extension: `save('photo.jpg')` writes PNG data. Always pass the format.
+:::
+
+See [Backends and formats](https://sergix44.github.io/imagezen/docs/supported-formats.md#formats) for the formats each backend can write, and [Quality](https://sergix44.github.io/imagezen/docs/loading-and-saving.md#quality) for what `$quality` does.
+
+### Parameters
+
+- `string $path`: The file path.
+- `SergiX44\ImageZen\Format $format`: The image format, default is PNG.
+- `int $quality`: The image quality, default is 90, if supported by the format.
+
+### Returns
+
+`bool`: True if the image was saved successfully, false otherwise.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$success = Image::make('path/to/image.jpg')
+    ->save('path/to/image.png', \SergiX44\ImageZen\Format::PNG); // save the image as PNG
+    
+$success = Image::make('path/to/image.jpg')
+    ->save('path/to/image.png', \SergiX44\ImageZen\Format::JPG, 50); // save the image as JPG with a quality of 50
+
+```
+
+---
+
+## `stream()`
+
+## `stream()`
+
+```php
+->stream([SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): Psr\Http\Message\StreamInterface
+```
+
+Get the image as stream.
+
+See [Backends and formats](https://sergix44.github.io/imagezen/docs/supported-formats.md#formats) for the formats each backend can write, and [Quality](https://sergix44.github.io/imagezen/docs/loading-and-saving.md#quality) for what `$quality` does.
+
+### Parameters
+
+- `SergiX44\ImageZen\Format $format`: The image format, default is PNG.
+- `int $quality`: The image quality, default is 90, if supported by the format.
+
+### Returns
+
+`Psr\Http\Message\StreamInterface`: The image stream.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$stream = Image::make('path/to/image.jpg')->stream();
+
+$stream = Image::make('path/to/image.jpg')
+    ->stream(\SergiX44\ImageZen\Format::PNG); // save the image as PNG
+    
+$stream = Image::make('path/to/image.jpg')
+    ->stream(\SergiX44\ImageZen\Format::JPG, 50); // save the image as JPG with a quality of 50
+
+
+```
+
+---
+
+## `base64()`
+
+## `base64()`
+
+```php
+->base64([SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): string
+```
+
+Return the image as a base64 data URI, ready to use as the `src` of an image or in a CSS `url()`.
+
+### Parameters
+
+- `SergiX44\ImageZen\Format $format`: The image format, default is PNG.
+- `int $quality`: The image quality, default is 90, if supported by the format.
+
+### Returns
+
+`string`: The image as base64 string.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$base64 = Image::make('path/to/image.jpg')->base64(\SergiX44\ImageZen\Format::JPG); // data:image/jpeg;base64,...
+
+```
+
+---
+
+## `response()`
+
+## `response()`
+
+```php
+->response([SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): Psr\Http\Message\ResponseInterface
+```
+
+Return a PSR-7 response with the image as body.
+
+### Parameters
+
+- `SergiX44\ImageZen\Format $format`: The image format, default is PNG.
+- `int $quality`: The image quality, default is 90, if supported by the format.
+
+### Returns
+
+`Psr\Http\Message\ResponseInterface`: The PSR-7 response.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+class MyController
+{
+    public function myImage(): Psr\Http\Message\ResponseInterface
+    {
+        return Image::make('path/to/image.jpg')->response();
+    }
+}
+
+```
+
+---
+
+## `destroy()`
+
+## `destroy()`
+
+```php
+->destroy(): void
+```
+
+Clear the image from memory, after this the image is no longer usable.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+`void`, no return value.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->destroy();
+// $image is no longer usable
+
+```
+
+---
+
+## `resize()`
+
+## `resize()`
+
+```php
+->resize([?int $width = null], [?int $height = null], [?Closure $constraints = null]): SergiX44\ImageZen\Image
+```
+
+Resizes current image based on given width and/or height. To constraint the resize command, pass an optional Closure callback as third parameter.
+
+### Parameters
+
+- `?int $width`: The width to resize the image to
+- `?int $height`: The height to resize the image to
+- `?Closure $constraints`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->resize(100, 100); // resize the image to 100x100 pixels
+    
+$image = Image::make('path/to/image.jpg')
+    ->resize(null, 100); // set the height to 100 pixels, the width does not change
+    
+$image = Image::make('path/to/image.jpg')
+    ->resize(100, null); // set the width to 100 pixels, the height does not change
+    
+$image = Image::make('path/to/image.jpg')
+    ->resize(100, 100, function (\SergiX44\ImageZen\Draws\Constraint $constraints) {
+        $constraints->aspectRatio(); // keep the aspect ratio
+    }); // resize the image to fit in 100x100 pixels, keeping its aspect ratio
+
+```
+
+---
+
+## `widen()`
+
+## `widen()`
+
+```php
+->widen(int $width, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Widen the image to the given width.
+
+### Parameters
+
+- `int $width`: The width to widen the image to
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->widen(100); // widen the image to 100 pixels, keeping its aspect ratio
+    
+$image = Image::make('path/to/image.jpg')
+    ->widen(100, function (\SergiX44\ImageZen\Draws\Constraint $constraints) {
+        $constraints->upsize(); // do not enlarge an image narrower than 100 pixels
+    }); // widen the image to 100 pixels at most
+
+```
+
+---
+
+## `heighten()`
+
+## `heighten()`
+
+```php
+->heighten(int $height, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Heighten the image to the given height.
+
+### Parameters
+
+- `int $height`: The height to heighten the image to
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->heighten(720); // heighten the image to 720 pixels, keeping its aspect ratio
+    
+$image = Image::make('path/to/image.jpg')
+    ->heighten(720, fn (\SergiX44\ImageZen\Draws\Constraint $constraint) => $constraint->upsize()); // 720 pixels at most
+
+```
+
+---
+
+## `fit()`
+
+## `fit()`
+
+```php
+->fit(int $width, [?int $height = null], [?Closure $constraints = null], [SergiX44\ImageZen\Draws\Position $position = SergiX44\ImageZen\Draws\Position::CENTER]): SergiX44\ImageZen\Image
+```
+
+Resize and crop the image to exactly the given size, keeping its proportions: the image covers the whole area and
+what sticks out is cut away.
+
+### Parameters
+
+- `int $width`: The width of the result
+- `?int $height`: The height of the result, the same as the width when `null`
+- `?Closure $constraints`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Constraint
+- `SergiX44\ImageZen\Draws\Position $position`: Which part of the image to keep, the center by default
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->fit(1200, 630); // exactly 1200x630, cropped around the center
+
+$image = Image::make('path/to/image.jpg')
+    ->fit(200, position: SergiX44\ImageZen\Draws\Position::TOP); // a 200x200 square, keeping the top
+
+$image = Image::make('path/to/image.jpg')
+    ->fit(100, 100, fn (\SergiX44\ImageZen\Draws\Constraint $constraint) => $constraint->upsize()); // never enlarge
+
+```
+
+---
+
+## `crop()`
+
+## `crop()`
+
+```php
+->crop(int $width, int $height, [?int $x = null], [?int $y = null]): SergiX44\ImageZen\Image
+```
+
+Cut out a rectangular part of the image. Without `x` and `y`, the part is taken from the center of the image.
+
+### Parameters
+
+- `int $width`: The width of the crop
+- `int $height`: The height of the crop
+- `?int $x`: The x-coordinate of the top-left corner of the part to keep
+- `?int $y`: The y-coordinate of the top-left corner of the part to keep
+
+Pass both `x` and `y`, or neither.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->crop(200, 200); // crop the image to 200x200 pixels, from the center
+    
+$image = Image::make('path/to/image.jpg')
+    ->crop(200, 200, 0, 0); // crop the image to 200x200 pixels, from the top left corner
+
+```
+
+---
+
+## `resizeCanvas()`
+
+## `resizeCanvas()`
+
+```php
+->resizeCanvas(?int $width, ?int $height, [SergiX44\ImageZen\Draws\Position $anchor = SergiX44\ImageZen\Draws\Position::CENTER], [bool $relative = false], [?SergiX44\ImageZen\Draws\Color $background = null]): SergiX44\ImageZen\Image
+```
+
+Resize the boundaries of the current image to given width and height. An anchor can be defined to determine from what point of the image the resizing is going to happen. Set the mode to relative to add or subtract the given width or height to the actual image dimensions. You can also pass a background color for the emerging area of the image.
+
+The image itself is not scaled: a larger canvas adds space around it, filled with the background color, and a
+smaller one crops it. The anchor sets where the image sits on the new canvas.
+
+### Parameters
+
+- `?int $width`: The width of the new canvas, or `null` to keep the current width
+- `?int $height`: The height of the new canvas, or `null` to keep the current height
+- `SergiX44\ImageZen\Draws\Position $anchor`: Where the image sits on the new canvas, centered by default
+- `bool $relative`: Add the width and height to the current size instead of setting it. A zero or negative value is also
+  taken from the current size: `-20` makes the canvas 20 pixels smaller.
+- `?SergiX44\ImageZen\Draws\Color $background`: The color of the added space, transparent by default
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Draws\Position;
+use SergiX44\ImageZen\Image;
+
+// a 300x200 image on a 400x400 transparent canvas, centered
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(400, 400);
+
+// 20 pixels of white added on every side: 340x240
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(40, 40, relative: true, background: Color::white());
+
+// 100 pixels added at the bottom only: the image stays at the top
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(null, 300, Position::TOP);
+
+// cut 50 pixels from the right: 250x200
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(-50, null, Position::LEFT);
+```
+
+---
+
+## `trim()`
+
+## `trim()`
+
+```php
+->trim([SergiX44\ImageZen\Draws\TrimFrom $base = SergiX44\ImageZen\Draws\TrimFrom::TOP_LEFT], [SergiX44\ImageZen\Draws\Position|array|null $away = null], [int $tolerance = 0], [int $feather = 0]): SergiX44\ImageZen\Image
+```
+
+Cut away borders of a single color, such as the white space around a scan.
+
+The border color is read from the top-left or the bottom-right pixel, or is transparency with `TrimFrom::TRANSPARENT`.
+
+### Parameters
+
+- `SergiX44\ImageZen\Draws\TrimFrom $base`: Where the border color comes from: `TrimFrom::TOP_LEFT` (default), `TrimFrom::BOTTOM_RIGHT` or `TrimFrom::TRANSPARENT`
+- `SergiX44\ImageZen\Draws\Position|array|null $away`: The sides to trim: `Position::TOP`, `Position::RIGHT`, `Position::BOTTOM` and `Position::LEFT`, one or an array. Default is all four
+- `int $tolerance`: How different from the border color a pixel can be and still be trimmed, from 0 (exact match) to 100
+- `int $feather`: Pixels of border to keep around the content
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->trim(); // trim away all sides
+
+$image = Image::make('path/to/logo.png')
+    ->trim(SergiX44\ImageZen\Draws\TrimFrom::TRANSPARENT); // remove the transparent border
+
+$image = Image::make('path/to/scan.jpg')
+    ->trim(away: [SergiX44\ImageZen\Draws\Position::TOP, SergiX44\ImageZen\Draws\Position::BOTTOM], tolerance: 10, feather: 4); // top and bottom only, keep 4px
+
+```
+
+---
+
+## `rotate()`
+
+## `rotate()`
+
+```php
+->rotate(float $angle, [?SergiX44\ImageZen\Draws\Color $background = null]): SergiX44\ImageZen\Image
+```
+
+Rotate the image by a given number of degrees.
+
+Positive angles turn the image counter-clockwise, negative angles clockwise. Unless the angle is a multiple of 90, the
+image grows to fit the rotated corners, and the new space takes the background color.
+
+### Parameters
+
+- `float $angle`: The number of degrees to rotate the image by
+- `?SergiX44\ImageZen\Draws\Color $background`: The background color to use for the uncovered area, default is transparent
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->rotate(45); // rotate the image by 45 degrees
+    
+$image = Image::make('path/to/image.jpg')
+    ->rotate(45, \SergiX44\ImageZen\Draws\Color::red()); // rotate the image by 45 degrees and set the background color to red
+
+```
+
+---
+
+## `flip()`
+
+## `flip()`
+
+```php
+->flip([SergiX44\ImageZen\Draws\Flip $flip = SergiX44\ImageZen\Draws\Flip::HORIZONTAL]): SergiX44\ImageZen\Image
+```
+
+Flip the image along the horizontal or vertical axis.
+
+### Parameters
+
+- `SergiX44\ImageZen\Draws\Flip $flip`: The direction to flip the image
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->flip(SergiX44\ImageZen\Draws\Flip::HORIZONTAL);
+    
+$image = Image::make('path/to/image.jpg')
+    ->flip(SergiX44\ImageZen\Draws\Flip::VERTICAL);
+
+```
+
+---
+
+## `orientate()`
+
+## `orientate()`
+
+```php
+->orientate(): SergiX44\ImageZen\Image
+```
+
+Rotate and flip the image as its Exif orientation says, so it is shown upright.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/photo.jpg')
+    ->orientate(); // a photo taken with the camera turned is now upright
+```
+
+---
+
+## `brightness()`
+
+## `brightness()`
+
+```php
+->brightness([int $level = 0]): SergiX44\ImageZen\Image
+```
+
+Changes the brightness of the image.
+
+### Parameters
+
+- `int $level`: The amount of brightness to apply (-100 to 100)
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->brightness(20); // increases the brightness by 20
+    
+$image = Image::make('path/to/image.jpg')
+    ->brightness(-30); // decreases the brightness by 30
+
+```
+
+---
+
+## `contrast()`
+
+## `contrast()`
+
+```php
+->contrast(int $level): SergiX44\ImageZen\Image
+```
+
+Changes the contrast of the image.
+
+### Parameters
+
+- `int $level`: The amount of contrast to apply (-100 to 100)
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->contrast(50); // increase contrast
+    
+$image = Image::make('path/to/image.jpg')
+    ->contrast(-50); // decrease contrast
+
+```
+
+---
+
+## `gamma()`
+
+## `gamma()`
+
+```php
+->gamma(float $correction): SergiX44\ImageZen\Image
+```
+
+Apply a gamma correction to the image.
+
+### Parameters
+
+- `float $correction`: The amount of gamma correction (0.1-9.99)
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->gamma(1.2); // apply a gamma correction of 1.2
+
+```
+
+---
+
+## `colorize()`
+
+## `colorize()`
+
+```php
+->colorize(int $red, int $green, int $blue): SergiX44\ImageZen\Image
+```
+
+Alters the colors of the image using a colorize effect.
+
+### Parameters
+
+- `int $red`: How much to shift the red channel, from -100 to 100
+- `int $green`: How much to shift the green channel, from -100 to 100
+- `int $blue`: How much to shift the blue channel, from -100 to 100
+
+Values outside the range throw an `InvalidArgumentException`.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->colorize(80, 0, 0); // add red
+
+$image = Image::make('path/to/image.jpg')
+    ->colorize(0, 0, -50); // remove blue, so the image turns yellow
+
+```
+
+---
+
+## `greyscale()`
+
+## `greyscale()`
+
+```php
+->greyscale(): SergiX44\ImageZen\Image
+```
+
+Convert the image to greyscale. The alpha channel is kept.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->greyscale();
+
+```
+
+---
+
+## `invert()`
+
+## `invert()`
+
+```php
+->invert(): SergiX44\ImageZen\Image
+```
+
+Invert the colors of the image, like a photographic negative. The alpha channel is kept.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->invert();
+
+```
+
+---
+
+## `opacity()`
+
+## `opacity()`
+
+```php
+->opacity(int $transparency): SergiX44\ImageZen\Image
+```
+
+Change the opacity of the image.
+
+### Parameters
+
+- `int $transparency`: The opacity in percent, despite the parameter name: 100 leaves the image as it is, 0 makes it
+  fully transparent
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->opacity(50); // half transparent
+
+```
+
+---
+
+## `limitColors()`
+
+## `limitColors()`
+
+```php
+->limitColors(int $count, [?SergiX44\ImageZen\Draws\Color $matte = null]): SergiX44\ImageZen\Image
+```
+
+Limit the number of colors of the image.
+
+### Parameters
+
+- `int $count`: The largest number of colors to keep, up to 256
+- `?SergiX44\ImageZen\Draws\Color $matte`: The color to put behind semi-transparent pixels. Without it, transparency is kept
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->limitColors(255); // limit the image to 255 colors
+    
+$image = Image::make('path/to/image.jpg')
+    ->limitColors(255, \SergiX44\ImageZen\Draws\Color::red()); // limit the image to 255 colors and use red as the matte color
+
+```
+
+---
+
+## `blur()`
+
+## `blur()`
+
+```php
+->blur([int $amount = 1]): SergiX44\ImageZen\Image
+```
+
+Apply a blur effect to the image.
+
+### Parameters
+
+- `int $amount`: The amount of blur to apply (1-100)
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->blur(20); // applies a blur effect with an amount of 20
+
+```
+
+---
+
+## `heavyBlur()`
+
+## `heavyBlur()`
+
+```php
+->heavyBlur([int $amount = 10]): SergiX44\ImageZen\Image
+```
+
+Apply a heavy blur effect to the image.
+
+### Parameters
+
+- `int $amount`: The amount of blur to apply (1-100)
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->heavyBlur(10); // apply a heavy blur effect
+
+```
+
+---
+
+## `sharpen()`
+
+## `sharpen()`
+
+```php
+->sharpen([int $amount = 10]): SergiX44\ImageZen\Image
+```
+
+Sharpen the image.
+
+### Parameters
+
+- `int $amount`: The amount of sharpening (1-100)
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->sharpen(20); // sharpen the image by 20%
+
+```
+
+---
+
+## `pixelate()`
+
+## `pixelate()`
+
+```php
+->pixelate(int $size): SergiX44\ImageZen\Image
+```
+
+Pixelate a given part of the image.
+
+### Parameters
+
+- `int $size`: The size of each block, in pixels
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->pixelate(10); // pixelate the whole image
+
+```
+
+---
+
+## `interlace()`
+
+## `interlace()`
+
+```php
+->interlace([bool $interlace = true]): SergiX44\ImageZen\Image
+```
+
+Save the image as interlaced PNG or GIF, or as progressive JPEG, so browsers can show a preview while it loads.
+It only affects formats that support it.
+
+### Parameters
+
+- `bool $interlace`: Whether to interlace the image or not
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->interlace(true); // interlace the image
+    
+$image = Image::make('path/to/image.jpg')
+    ->interlace(false); // don't interlace the image
+
+```
+
+---
+
+## `insert()`
+
+## `insert()`
+
+```php
+->insert(SergiX44\ImageZen\Image $image, [SergiX44\ImageZen\Draws\Position $position = SergiX44\ImageZen\Draws\Position::CENTER], [?int $x = null], [?int $y = null]): SergiX44\ImageZen\Image
+```
+
+Insert another image on top of the current image.
+
+### Parameters
+
+- `SergiX44\ImageZen\Image $image`: The image to insert
+- `SergiX44\ImageZen\Draws\Position $position`: The position where the image should be placed
+- `?int $x`: Horizontal offset from the position, towards the middle of the image
+- `?int $y`: Vertical offset from the position, towards the middle of the image
+
+The inserted image must use the same backend: call `switchTo()` on it first if needed. See
+[Offsets](https://sergix44.github.io/imagezen/docs/concepts.md#offsets).
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$toInsert = Image::make('path/to/image.jpg');
+
+$image = Image::make('path/to/image.jpg')
+    ->insert($toInsert, \SergiX44\ImageZen\Draws\Position::TOP_RIGHT); // in the top-right corner
+
+$image = Image::make('path/to/image.jpg')
+    ->insert($toInsert, \SergiX44\ImageZen\Draws\Position::BOTTOM_RIGHT, 10, 10); // 10px from the bottom-right corner
+
+```
+
+---
+
+## `mask()`
+
+## `mask()`
+
+```php
+->mask(SergiX44\ImageZen\Image $mask, bool $withAlpha): SergiX44\ImageZen\Image
+```
+
+Make parts of the image transparent, following another image.
+
+The mask is resized to the size of the image: note that this resizes the mask image you pass in. It must use the same
+backend as the image.
+
+### Parameters
+
+- `SergiX44\ImageZen\Image $mask`: The image to use as a mask
+- `bool $withAlpha`: `true` to use the transparency of the mask. `false` to use its brightness: white keeps the image, black
+  makes it transparent
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$mask = Image::make('path/to/mask.jpg');
+
+$image = Image::make('path/to/image.jpg')
+    ->mask($mask, false); // black areas of the mask become transparent
+
+```
+
+---
+
+## `fill()`
+
+## `fill()`
+
+```php
+->fill(SergiX44\ImageZen\Draws\Color|SergiX44\ImageZen\Image $filling, [?int $x = null], [?int $y = null]): SergiX44\ImageZen\Image
+```
+
+Fill the image with a given color or image.
+
+### Parameters
+
+- `SergiX44\ImageZen\Draws\Color|SergiX44\ImageZen\Image $filling`: The color or image to use for filling
+- `?int $x`: The x-coordinate to start a flood fill from, which fills only the connected area of the same color
+- `?int $y`: The y-coordinate to start a flood fill from
+
+Without `$x` and `$y` the whole image is filled.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+// with another image
+$filling = Image::make('path/to/another_image.jpg');
+
+// or with a color
+$filling = SergiX44\ImageZen\Draws\Color::from('#00ff00');
+
+$image = Image::make('path/to/image.jpg')
+    ->fill($filling, 10, 10);
+
+```
+
+---
+
+## `pixel()`
+
+## `pixel()`
+
+```php
+->pixel(SergiX44\ImageZen\Draws\Color $color, int $x, int $y): SergiX44\ImageZen\Image
+```
+
+Change color of a single pixel.
+
+### Parameters
+
+- `SergiX44\ImageZen\Draws\Color $color`: The color to use
+- `int $x`: The x-coordinate of the pixel
+- `int $y`: The y-coordinate of the pixel
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->pixel(\SergiX44\ImageZen\Draws\Color::red(), 10, 10); // set the color of the pixel at (10, 10) to red
+
+```
+
+---
+
+## `line()`
+
+## `line()`
+
+```php
+->line(int $x1, int $y1, int $x2, int $y2, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Draw a line shape on the image.
+
+### Parameters
+
+- `int $x1`: The x-coordinate of the first point
+- `int $y1`: The y-coordinate of the first point
+- `int $x2`: The x-coordinate of the second point
+- `int $y2`: The y-coordinate of the second point
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Shapes\Line
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->line(0, 0, 100, 100, function (\SergiX44\ImageZen\Shapes\Line $line)  {
+        $line->color(\SergiX44\ImageZen\Draws\Color::red())
+            ->width(5);
+    }); // draw a red line from (0, 0) to (100, 100)
+
+```
+
+---
+
+## `rectangle()`
+
+## `rectangle()`
+
+```php
+->rectangle(int $x1, int $y1, int $x2, int $y2, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Draw a rectangle shape on the image.
+
+### Parameters
+
+- `int $x1`: The x-coordinate of the top-left point
+- `int $y1`: The y-coordinate of the top-left point
+- `int $x2`: The x-coordinate of the bottom-right point
+- `int $y2`: The y-coordinate of the bottom-right point
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Shapes\Rectangle
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->rectangle(0, 0, 100, 100, function (\SergiX44\ImageZen\Shapes\Rectangle $rectangle)  {
+        $rectangle->border(5, \SergiX44\ImageZen\Draws\Color::red());
+    }); // draw a red rectangle from (0, 0) to (100, 100)
+
+```
+
+---
+
+## `circle()`
+
+## `circle()`
+
+```php
+->circle(int $diameter, int $x, int $y, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Draw a circle shape on the image.
+
+### Parameters
+
+- `int $diameter`: The diameter of the circle in pixels
+- `int $x`: The x-coordinate of the center of the circle
+- `int $y`: The y-coordinate of the center of the circle
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Shapes\Circle
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Image;
+use SergiX44\ImageZen\Shapes\Circle;
+use SergiX44\ImageZen\Draws\Color;
+
+$image = Image::make('path/to/image.jpg', Backend::IMAGICK)
+    ->circle(100, 50, 50, function (Circle $draw) {
+        $draw->background(Color::red());
+        $draw->border(1, Color::black());
+    }); // a red circle 100 pixels across, centered on (50, 50), with a 1 pixel black border
+
+```
+
+---
+
+## `ellipse()`
+
+## `ellipse()`
+
+```php
+->ellipse(int $width, int $height, int $x, int $y, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Draw an ellipse shape on the image.
+
+### Parameters
+
+- `int $width`: The width of the ellipse
+- `int $height`: The height of the ellipse
+- `int $x`: The x-coordinate of the center of the ellipse
+- `int $y`: The y-coordinate of the center of the ellipse
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Shapes\Ellipse
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Image;
+use SergiX44\ImageZen\Shapes\Ellipse;
+
+$image = Image::make('path/to/image.jpg')
+    ->ellipse(100, 50, 50, 50, function (Ellipse $draw) {
+        $draw->background(Color::red());
+        $draw->border(1, Color::black());
+    }); // draws a red ellipse with a black border of 1px
+
+```
+
+---
+
+## `polygon()`
+
+## `polygon()`
+
+```php
+->polygon(array $points, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Draw a polygon shape on the image.
+
+### Parameters
+
+- `array $points`: The points of the polygon
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Shapes\Polygon
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->polygon([
+        [0, 0],
+        [100, 100],
+        [100, 0],
+    ], function (\SergiX44\ImageZen\Shapes\Polygon $polygon)  {
+        $polygon->border(5, \SergiX44\ImageZen\Draws\Color::red());
+    }); // draw a red polygon with 3 points
+
+```
+
+---
+
+## `text()`
+
+## `text()`
+
+```php
+->text(string $text, int $x, int $y, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Write text to the image.
+
+With the default alignment and no angle, `x` and `y` are where the baseline of the first line starts: the text sits
+above `y`. Set an alignment to place that point of the text at `x` and `y` instead. See
+[Drawing text and shapes](https://sergix44.github.io/imagezen/docs/drawing.md#text) for every option of the callback.
+
+### Parameters
+
+- `string $text`: The text to write to the image
+- `int $x`: The x-coordinate of the text's anchor point
+- `int $y`: The y-coordinate of the text's anchor point
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Text
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->text('The quick brown fox jumps over the lazy dog.', 0, 0, function (\SergiX44\ImageZen\Draws\Text $text) {
+        $text->font('path/to/font.ttf');
+        $text->size(24);
+        $text->color(\SergiX44\ImageZen\Draws\Color::blue());
+        $text->align(\SergiX44\ImageZen\Draws\Position::CENTER);
+        $text->angle(45);
+    });
+
+```
+
+---
+
+## `fitText()`
+
+## `fitText()`
+
+```php
+->fitText(string $text, SergiX44\ImageZen\Draws\Size $size, [?Closure $callback = null]): SergiX44\ImageZen\Image
+```
+
+Write text to the image and fit it into the given dimensions.
+
+The text starts at the size set in the callback and gets smaller until both its width and height fit the box,
+down to a size of 1.
+
+The box is a `Size` whose pivot point is its top-left corner. See [Drawing text and shapes](https://sergix44.github.io/imagezen/docs/drawing.md#text) for
+the options of the callback.
+
+### Parameters
+
+- `string $text`: The text to write to the image
+- `SergiX44\ImageZen\Draws\Size $size`: The size to fit the text into
+- `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Text
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Draws\Size;
+use SergiX44\ImageZen\Draws\Text;
+use SergiX44\ImageZen\Image;
+use SergiX44\ImageZen\Shapes\Point;
+
+$image = Image::make('path/to/image.jpg')
+    ->fitText('Hello World!', new Size(200, 50, new Point(10, 10)), function (Text $text) {
+        $text->size(72) // the largest size to try
+            ->color(Color::white());
+    }); // writes the text in the 200x50 box at (10, 10), shrinking it until it fits
+```
+
+---
+
+## `width()`
+
+## `width()`
+
+```php
+->width(): int
+```
+
+Get the image width.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+`int`: The image width
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$width = Image::make('path/to/image.jpg')->width();
+
+```
+
+---
+
+## `height()`
+
+## `height()`
+
+```php
+->height(): int
+```
+
+Get the image height.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+`int`: The image height
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$height = Image::make('path/to/image.jpg')->height();
+
+```
+
+---
+
+## `mime()`
+
+## `mime()`
+
+```php
+->mime(): string
+```
+
+Get the MIME type of the format the image was loaded from, such as `image/jpeg`. A canvas reports `image/png`, and so
+does an image after `switchTo()`.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+`string`: The mime type of the format the image was loaded from, image/png for a canvas
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$mime = Image::make('path/to/image.jpg')->mime();
+
+```
+
+---
+
+## `filesize()`
+
+## `filesize()`
+
+```php
+->filesize(): int
+```
+
+Get the image size in bytes.
+
+GD and libvips return the size of the image encoded as PNG now. Imagick returns the size of the data the image was
+loaded from.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+`int`: The image size in bytes
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$filesize = Image::make('path/to/image.jpg')->filesize(); // filesize in bytes
+
+```
+
+---
+
+## `pickColor()`
+
+## `pickColor()`
+
+```php
+->pickColor(int $x, int $y): SergiX44\ImageZen\Draws\Color
+```
+
+Get the color of the pixel at a given position, with its transparency.
+
+### Parameters
+
+- `int $x`: The x-coordinate of the position
+- `int $y`: The y-coordinate of the position
+
+### Returns
+
+`SergiX44\ImageZen\Draws\Color`: The color at the given position
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$color = Image::make('path/to/image.jpg')->pickColor(10, 10);
+
+```
+
+---
+
+## `exif()`
+
+## `exif()`
+
+```php
+->exif([?string $key = null]): array|string|null
+```
+
+Retrieve the Exif data of the image, such as the camera model or the orientation.
+
+The data is read from the file the image was loaded from, so it is only available for images loaded from a local
+path. It needs PHP's `exif` extension: without it, `exif()` throws a `RuntimeException`.
+
+### Parameters
+
+- `?string $key`: The key to retrieve, such as `Model` or `Orientation`, or `null` to retrieve all of them
+
+### Returns
+
+`array|string|null`: All the data as an array, empty when the image has no Exif data, or the value of `$key`, `null`
+when it is missing. A number read by key comes back as a string: `exif('FileSize')` is `"7791"`, while
+`exif()['FileSize']` is `7791`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/photo.jpg');
+
+$model = $image->exif('Model');             // "Pixel 9", or null when the photo has no camera model
+$orientation = $image->exif('Orientation'); // "6": taken with the camera turned, see orientate()
+$all = $image->exif();                      // ['FileName' => 'photo.jpg', 'Make' => '...', ...]
+```
+
+---
+
+## `iptc()`
+
+## `iptc()`
+
+```php
+->iptc([?string $key = null]): array|string|null
+```
+
+Retrieve the IPTC data of the image: the caption, keywords, author and copyright that photo agencies and editors add.
+
+The data is read from the file the image was loaded from, so it only works on images loaded from a local path: for
+any other image it returns no data. It needs PHP's `iptcparse()` function: without it, `iptc()` throws a
+`RuntimeException`.
+
+### Parameters
+
+- `?string $key`: The key to retrieve, or `null` to retrieve all of them
+
+### Returns
+
+`array|string|null`: All the data as an array, or the value of `$key`.
+
+The array always has these keys, with `null` for the fields the file does not set: `DocumentTitle`, `Urgency`,
+`Category`, `Subcategories`, `Keywords` (an array), `ReleaseDate`, `ReleaseTime`, `SpecialInstructions`,
+`CreationDate`, `CreationTime`, `AuthorByline`, `AuthorTitle`, `City`, `SubLocation`, `State`, `Country`, `OTR`,
+`Headline`, `Source`, `PhotoSource`, `Copyright`, `Caption`, `CaptionWriter`.
+
+When the image has no IPTC data, it returns an empty array. For a key the file does not set, or a key not in the list
+above, it returns `null`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/photo.jpg');
+
+$iptc = $image->iptc();               // ['DocumentTitle' => null, ..., 'AuthorByline' => 'Jane Doe', ...]
+$author = $image->iptc('AuthorByline'); // "Jane Doe"
+$keywords = $image->iptc('Keywords');   // ['beach', 'sunset']
+```
+
+---
+
+## `basePath()`
+
+## `basePath()`
+
+```php
+->basePath(): ?string
+```
+
+Get the path of the file the image was loaded from. Images loaded from a URL, a data URI or a native
+object, and canvases, return `null`.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+`?string`: The image path, or `null`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$path = Image::make('path/to/image.jpg')->basePath();
+
+```
+
+---
+
+## `backup()`
+
+## `backup()`
+
+```php
+->backup([?string $name = null]): SergiX44\ImageZen\Image
+```
+
+Store a snapshot of the image for future restoration.
+
+### Parameters
+
+- `?string $name`: The snapshot name.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->backup() // an unnamed snapshot
+    ->greyscale()
+    ->backup('grey') // a named snapshot
+    ->blur(10);
+```
+
+---
+
+## `reset()`
+
+## `reset()`
+
+```php
+->reset([?string $name = null]): SergiX44\ImageZen\Image
+```
+
+Restore a snapshot of the image.
+
+### Parameters
+
+- `?string $name`: The snapshot name, if null the last snapshot will be restored.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->backup()
+    ->greyscale()
+    ->backup('grey')
+    ->blur(10);
+
+$image->reset('grey'); // back to the greyscale image, before the blur
+$image->reset(); // back to the last unnamed snapshot, the original image
+```
+
+---
+
+## `switchTo()`
+
+## `switchTo()`
+
+```php
+->switchTo(SergiX44\ImageZen\Backend $backend): SergiX44\ImageZen\Image
+```
+
+Convert the image to another backend.
+
+The image is copied to the new backend as a lossless PNG, and its snapshots are dropped. Switching to the backend
+already in use does nothing. See [Switching backends](https://sergix44.github.io/imagezen/docs/supported-formats.md#switching-backends).
+
+### Parameters
+
+- `SergiX44\ImageZen\Backend $backend`: The backend to switch to.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg') // loaded with GD
+    ->switchTo(Backend::VIPS); // continue with libvips
+```
+
+---
+
+## `filter()`
+
+## `filter()`
+
+```php
+->filter(SergiX44\ImageZen\Filter $filter): mixed
+```
+
+Apply a filter to the image.
+
+See [Filters](https://sergix44.github.io/imagezen/docs/extend.md#filters) for more information.
+
+### Parameters
+
+- `SergiX44\ImageZen\Filter $filter`: An instance of a class implementing the `SergiX44\ImageZen\Filter` interface.
+
+### Returns
+
+What the filter's `apply()` returns, or the image when it returns `null`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->filter(new MyCustomFilter());
+
+```
+
+---
+
+## `register()`
+
+## `register()`
+
+```php
+->register(string ...$classes): SergiX44\ImageZen\Image
+```
+
+Register one or more custom alterations on this image, so they can be called as methods.
+
+Registration lasts for this image only. See [Alterations](https://sergix44.github.io/imagezen/docs/extend.md#alterations).
+
+### Parameters
+
+- `string $classes`: A class or a list of classes extending the Alteration base class.
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$image = Image::make('path/to/image.jpg')
+    ->register(MyGrayscale::class, MyBlur::class);
+
+```
