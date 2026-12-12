@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->orientate(): SergiX44\ImageZen\Image
 ```
+
 Rotate and flip the image as its Exif orientation says, so it is shown upright.
 
 ## Parameters

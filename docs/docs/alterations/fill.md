@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->fill(SergiX44\ImageZen\Draws\Color|SergiX44\ImageZen\Image $filling, [?int $x = null], [?int $y = null]): SergiX44\ImageZen\Image
 ```
+
 Fill the image with a given color or image.
 
 ## Parameters

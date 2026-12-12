@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->reset([?string $name = null]): SergiX44\ImageZen\Image
 ```
+
 Restore a snapshot of the image.
 
 ## Parameters

@@ -7,7 +7,9 @@ _modified_: true
 ```php
 ->interlace([bool $interlace = true]): SergiX44\ImageZen\Image
 ```
-Interlace the image.
+
+Save the image as interlaced PNG or GIF, or as progressive JPEG, so browsers can show a preview while it loads.
+It only affects formats that support it.
 
 ## Parameters
 

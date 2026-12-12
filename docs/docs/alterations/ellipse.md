@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->ellipse(int $width, int $height, int $x, int $y, [?Closure $callback = null]): SergiX44\ImageZen\Image
 ```
+
 Draw an ellipse shape on the image.
 
 ## Parameters

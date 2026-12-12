@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->gamma(float $correction): SergiX44\ImageZen\Image
 ```
+
 Apply a gamma correction to the image.
 
 ## Parameters

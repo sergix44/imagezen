@@ -8,8 +8,8 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/sergix44/imagezen/run-tests.yml?branch=master&label=tests&style=flat-square)](https://github.com/sergix44/imagezen/actions/workflows/run-tests.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/sergix44/imagezen.svg?style=flat-square)](https://packagist.org/packages/sergix44/imagezen)
 
-ImageZen is a PHP library that allows you to manipulate images in a simple way.
-It's extensible and easy to use, you can create your own operations and use them in your projects.
+ImageZen is a PHP library to load, change and save images, with one fluent, typed API on top of GD, Imagick or
+libvips. It's extensible: you can add your own operations and call them like the built-in ones.
 The core operations are based on [Intervention Image](https://github.com/intervention/image).
 
 ## Installation
@@ -20,9 +20,26 @@ You can install the package via composer:
 composer require sergix44/imagezen
 ```
 
+Requires PHP 8.3 or later and at least one backend: `ext-gd` (the default), `ext-imagick`, or libvips with `ext-ffi`
+and `jcupitt/vips`.
+
 ## Usage
 
-See the official [documentation here](https://sergix44.github.io/imagezen/).
+```php
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+Image::make('photos/beach.jpg')       // GD by default, or Image::make($path, Backend::VIPS)
+    ->orientate()
+    ->fit(1200, 630)
+    ->sharpen(10)
+    ->save('public/beach.webp', Format::WEBP, 80);
+```
+
+See the [documentation](https://sergix44.github.io/imagezen/) for every method.
+
+For AI coding agents, the docs are also published as [llms.txt](https://sergix44.github.io/imagezen/llms.txt) and
+[llms-full.txt](https://sergix44.github.io/imagezen/llms-full.txt).
 
 ## Testing
 
@@ -32,7 +49,7 @@ composer test
 
 ## Changelog
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+Please see the [releases](https://github.com/sergix44/imagezen/releases) for what has changed recently.
 
 ## Contributing
 

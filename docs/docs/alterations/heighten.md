@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->heighten(int $height, [?Closure $callback = null]): SergiX44\ImageZen\Image
 ```
+
 Heighten the image to the given height.
 
 ## Parameters

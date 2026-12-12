@@ -7,7 +7,11 @@ _modified_: true
 ```php
 ->filesize(): int
 ```
-Get the image filesize in bytes.
+
+Get the image size in bytes.
+
+GD and libvips return the size of the image encoded as PNG now. Imagick returns the size of the data the image was
+loaded from.
 
 ## Parameters
 

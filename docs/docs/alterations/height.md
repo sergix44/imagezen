@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->height(): int
 ```
+
 Get the image height.
 
 ## Parameters

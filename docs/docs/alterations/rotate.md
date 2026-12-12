@@ -7,7 +7,11 @@ _modified_: true
 ```php
 ->rotate(float $angle, [?SergiX44\ImageZen\Draws\Color $background = null]): SergiX44\ImageZen\Image
 ```
+
 Rotate the image by a given number of degrees.
+
+Positive angles turn the image counter-clockwise, negative angles clockwise. Unless the angle is a multiple of 90, the
+image grows to fit the rotated corners, and the new space takes the background color.
 
 ## Parameters
 

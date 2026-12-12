@@ -7,9 +7,14 @@ _modified_: true
 ```php
 ->save(string $path, [SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): bool
 ```
+
 Save the image to a file.
 
-See [Supported Formats](/docs/supported-formats#supported-formats-1) for a list of supported formats.
+:::warning
+The format is not taken from the file extension: `save('photo.jpg')` writes PNG data. Always pass the format.
+:::
+
+See [Backends and formats](../supported-formats.md#formats) for the formats each backend can write, and [Quality](../loading-and-saving.md#quality) for what `$quality` does.
 
 ## Parameters
 

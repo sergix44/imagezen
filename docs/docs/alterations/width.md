@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->width(): int
 ```
+
 Get the image width.
 
 ## Parameters

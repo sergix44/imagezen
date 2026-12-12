@@ -1,0 +1,81 @@
+.preview {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    max-width: 30rem;
+    justify-self: end;
+}
+
+/* The moon of the logo, behind the preview. */
+.moon {
+    position: absolute;
+    z-index: -1;
+    top: -2.5rem;
+    left: 50%;
+    width: 130%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--iz-moon) 0%, rgb(247 220 196 / 0.35) 55%, transparent 70%);
+}
+
+[data-theme='dark'] .moon {
+    background: radial-gradient(circle, #2a3148 0%, rgb(42 49 72 / 0.4) 55%, transparent 70%);
+}
+
+.image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 1rem;
+    box-shadow: 0 1.5rem 3rem -1.5rem rgb(29 35 51 / 0.45);
+    animation: reveal 180ms ease-out;
+}
+
+@keyframes reveal {
+    from {
+        opacity: 0.4;
+    }
+}
+
+.methods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.method {
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--iz-line);
+    border-radius: 999px;
+    background: var(--ifm-background-color);
+    color: var(--ifm-font-color-base);
+    font-family: var(--ifm-font-family-monospace);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.method:hover {
+    border-color: var(--ifm-color-primary);
+}
+
+.active,
+.active:hover {
+    border-color: var(--ifm-color-primary);
+    background: var(--ifm-color-primary);
+    color: var(--ifm-background-color);
+}
+
+.code {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 996px) {
+    .preview {
+        justify-self: center;
+    }
+}

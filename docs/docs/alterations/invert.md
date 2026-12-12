@@ -1,13 +1,14 @@
 ---
 sidebar_position: 31
-_modified_: false
+_modified_: true
 ---
 # `invert()`
 
 ```php
 ->invert(): SergiX44\ImageZen\Image
 ```
-Invert the colors of the image.
+
+Invert the colors of the image, like a photographic negative. The alpha channel is kept.
 
 ## Parameters
 

@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->blur([int $amount = 1]): SergiX44\ImageZen\Image
 ```
+
 Apply a blur effect to the image.
 
 ## Parameters

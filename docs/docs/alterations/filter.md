@@ -5,11 +5,12 @@ _modified_: true
 # `filter()`
 
 ```php
-->filter(SergiX44\ImageZen\Filter $filter): void
+->filter(SergiX44\ImageZen\Filter $filter): mixed
 ```
+
 Apply a filter to the image.
 
-See [Filters](/docs/extend#filters) for more information.
+See [Filters](../extend.md#filters) for more information.
 
 ## Parameters
 
@@ -18,7 +19,7 @@ See [Filters](/docs/extend#filters) for more information.
 
 ## Returns
 
-`void`, no return value.
+What the filter's `apply()` returns, or the image when it returns `null`.
 
 ## Example
 

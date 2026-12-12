@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->sharpen([int $amount = 10]): SergiX44\ImageZen\Image
 ```
+
 Sharpen the image.
 
 ## Parameters

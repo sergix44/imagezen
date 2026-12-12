@@ -6,7 +6,7 @@ _modified_: true
 # `canvas()`
 
 ```php
-->canvas(int $width, int $height, [?SergiX44\ImageZen\Draws\Color $color = null], [SergiX44\ImageZen\Backend $backend = SergiX44\ImageZen\Backend::GD]): SergiX44\ImageZen\Image
+Image::canvas(int $width, int $height, [?SergiX44\ImageZen\Draws\Color $color = null], [SergiX44\ImageZen\Backend $backend = SergiX44\ImageZen\Backend::GD]): SergiX44\ImageZen\Image
 ```
 
 Initialize an empty canvas.
@@ -37,3 +37,4 @@ $image = Image::canvas(300, 200, Color::red(), Backend::IMAGICK); // creates a 3
 
 $image = Image::canvas(300, 200, backend: Backend::VIPS); // creates a 300x200 transparent canvas using libvips
 ```
+

@@ -7,10 +7,11 @@ _modified_: true
 ```php
 ->switchTo(SergiX44\ImageZen\Backend $backend): SergiX44\ImageZen\Image
 ```
+
 Convert the image to another backend.
 
-The image is copied to the new backend as a lossless PNG, its snapshots are dropped.
-See [Supported Formats](/docs/supported-formats#switching-backends-on-the-fly).
+The image is copied to the new backend as a lossless PNG, and its snapshots are dropped. Switching to the backend
+already in use does nothing. See [Switching backends](../supported-formats.md#switching-backends).
 
 ## Parameters
 

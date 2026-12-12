@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->backup([?string $name = null]): SergiX44\ImageZen\Image
 ```
+
 Store a snapshot of the image for future restoration.
 
 ## Parameters

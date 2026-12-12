@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->pixel(SergiX44\ImageZen\Draws\Color $color, int $x, int $y): SergiX44\ImageZen\Image
 ```
+
 Change color of a single pixel.
 
 ## Parameters

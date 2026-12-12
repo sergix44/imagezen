@@ -7,15 +7,20 @@ _modified_: true
 ```php
 ->resizeCanvas(?int $width, ?int $height, [SergiX44\ImageZen\Draws\Position $anchor = SergiX44\ImageZen\Draws\Position::CENTER], [bool $relative = false], [?SergiX44\ImageZen\Draws\Color $background = null]): SergiX44\ImageZen\Image
 ```
+
 Resize the boundaries of the current image to given width and height. An anchor can be defined to determine from what point of the image the resizing is going to happen. Set the mode to relative to add or subtract the given width or height to the actual image dimensions. You can also pass a background color for the emerging area of the image.
+
+The image itself is not scaled: a larger canvas adds space around it, filled with the background color, and a
+smaller one crops it. The anchor sets where the image sits on the new canvas.
 
 ## Parameters
 
-- `?int $width`: The width to resize the image to
-- `?int $height`: The height to resize the image to
-- `SergiX44\ImageZen\Draws\Position $anchor`: The anchor point of the resize operation
-- `bool $relative`: Whether to use relative dimensions or not
-- `?SergiX44\ImageZen\Draws\Color $background`: The background color to use for the uncovered area
+- `?int $width`: The width of the new canvas, or `null` to keep the current width
+- `?int $height`: The height of the new canvas, or `null` to keep the current height
+- `SergiX44\ImageZen\Draws\Position $anchor`: Where the image sits on the new canvas, centered by default
+- `bool $relative`: Add the width and height to the current size instead of setting it. A zero or negative value is also
+  taken from the current size: `-20` makes the canvas 20 pixels smaller.
+- `?SergiX44\ImageZen\Draws\Color $background`: The color of the added space, transparent by default
 
 
 ## Returns
@@ -25,19 +30,23 @@ Instance of `SergiX44\ImageZen\Image`.
 ## Example
 
 ```php
+use SergiX44\ImageZen\Draws\Color;
+use SergiX44\ImageZen\Draws\Position;
 use SergiX44\ImageZen\Image;
 
-$image = Image::make('path/to/image.jpg')
-    ->resizeCanvas(100, 100); // resize the image to 100x100 pixels without changing the aspect ratio
+// a 300x200 image on a 400x400 transparent canvas, centered
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(400, 400);
 
-$image = Image::make('path/to/image.jpg')
-    ->resizeCanvas(100, 100, \SergiX44\ImageZen\Draws\Position::CENTER); // resize the image to 100x100 pixels without changing the aspect ratio and center the image
+// 20 pixels of white added on every side: 340x240
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(40, 40, relative: true, background: Color::white());
 
-$image = Image::make('path/to/image.jpg')
-    ->resizeCanvas(100, 100, \SergiX44\ImageZen\Draws\Position::CENTER, true); // resize the image to 100x100 pixels without changing the aspect ratio and center the image, but only if it is larger than 100x100 pixels
+// 100 pixels added at the bottom only: the image stays at the top
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(null, 300, Position::TOP);
 
-$image = Image::make('path/to/image.jpg')
-    ->resizeCanvas(100, 100, \SergiX44\ImageZen\Draws\Position::CENTER, true, \SergiX44\ImageZen\Draws\Color::red()); // resize the image to 100x100 pixels without changing the aspect ratio and center the image, but only if it is larger than 100x100 pixels and set the uncovered area to red
-
-
+// cut 50 pixels from the right: 250x200
+$image = Image::make('path/to/300x200.jpg')
+    ->resizeCanvas(-50, null, Position::LEFT);
 ```

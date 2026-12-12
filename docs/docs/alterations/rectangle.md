@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->rectangle(int $x1, int $y1, int $x2, int $y2, [?Closure $callback = null]): SergiX44\ImageZen\Image
 ```
+
 Draw a rectangle shape on the image.
 
 ## Parameters

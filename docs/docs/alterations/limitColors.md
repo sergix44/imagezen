@@ -7,12 +7,13 @@ _modified_: true
 ```php
 ->limitColors(int $count, [?SergiX44\ImageZen\Draws\Color $matte = null]): SergiX44\ImageZen\Image
 ```
+
 Limit the number of colors of the image.
 
 ## Parameters
 
-- `int $count`: The number of colors to limit the image to
-- `?SergiX44\ImageZen\Draws\Color $matte`: The color to use for non-opaque pixels
+- `int $count`: The largest number of colors to keep, up to 256
+- `?SergiX44\ImageZen\Draws\Color $matte`: The color to put behind semi-transparent pixels. Without it, transparency is kept
 
 
 ## Returns

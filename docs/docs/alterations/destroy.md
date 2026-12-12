@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->destroy(): void
 ```
+
 Clear the image from memory, after this the image is no longer usable.
 
 ## Parameters

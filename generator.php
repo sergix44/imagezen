@@ -121,6 +121,7 @@ _modified_: false
 ```php
 ->$id($params): $returnValue
 ```
+
 $description
 
 ## Parameters

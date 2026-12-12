@@ -7,13 +7,18 @@ _modified_: true
 ```php
 ->text(string $text, int $x, int $y, [?Closure $callback = null]): SergiX44\ImageZen\Image
 ```
+
 Write text to the image.
+
+With the default alignment and no angle, `x` and `y` are where the baseline of the first line starts: the text sits
+above `y`. Set an alignment to place that point of the text at `x` and `y` instead. See
+[Drawing text and shapes](../drawing.md#text) for every option of the callback.
 
 ## Parameters
 
 - `string $text`: The text to write to the image
-- `int $x`: The x-coordinate of the text
-- `int $y`: The y-coordinate of the text
+- `int $x`: The x-coordinate of the text's anchor point
+- `int $y`: The y-coordinate of the text's anchor point
 - `?Closure $callback`: A callback that is passed an instance of SergiX44\ImageZen\Draws\Text
 
 

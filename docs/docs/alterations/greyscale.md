@@ -1,13 +1,14 @@
 ---
 sidebar_position: 27
-_modified_: false
+_modified_: true
 ---
 # `greyscale()`
 
 ```php
 ->greyscale(): SergiX44\ImageZen\Image
 ```
-Convert the image to grayscale.
+
+Convert the image to greyscale. The alpha channel is kept.
 
 ## Parameters
 

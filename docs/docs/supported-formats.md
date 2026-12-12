@@ -1,58 +1,68 @@
 ---
-sidebar_position: 2
+title: Backends and formats
+description: Choose between the GD, Imagick and libvips backends, switch an image between them, set up libvips, and see which formats each backend reads and writes.
 ---
 
-# Supported Formats
+# Backends and formats
 
-ImageZen supports three backends: GD, Imagick and libvips.
-Those are listed in the `SergiX44\ImageZen\Backend` enum.
+ImageZen runs every method on one of three backends, listed in the `SergiX44\ImageZen\Backend` enum:
 
-- `Backend::GD`
-- `Backend::IMAGICK`
-- `Backend::VIPS`
+| Backend            | Needs                                          | Good for                                                      |
+|--------------------|------------------------------------------------|---------------------------------------------------------------|
+| `Backend::GD`      | `ext-gd`                                       | The default. Ships with most PHP builds.                      |
+| `Backend::IMAGICK` | `ext-imagick` and ImageMagick                  | The widest range of formats.                                  |
+| `Backend::VIPS`    | `ext-ffi`, libvips 8.15+ and `jcupitt/vips`    | Speed and low memory use on large images. See [Setting up libvips](#setting-up-libvips). |
 
-The default backend is `Backend::GD`, but you can change it with the `driver` parameter of the `Image::make()` method,
-or the `backend` parameter of the `Image::canvas()` method.
+Pick the backend when you create the image. Every method works the same on all three.
 
 ```php
-use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Image;
 
-// by default is GD
-$image = Image::make('path/to/image.jpg');
-$image = Image::canvas(300, 200);
+$image = Image::make('photo.jpg');                    // GD
+$image = Image::make('photo.jpg', Backend::IMAGICK);
+$image = Image::make('photo.jpg', Backend::VIPS);
 
-// -> same as
-$image = Image::make('path/to/image.jpg', Backend::GD);
-$image = Image::canvas(300, 200, backend: Backend::GD);
-
-// for imagick
-$image = Image::make('path/to/image.jpg', Backend::IMAGICK);
-$image = Image::canvas(300, 200, backend: Backend::IMAGICK);
-
-// for libvips
-$image = Image::make('path/to/image.jpg', Backend::VIPS);
+$image = Image::canvas(300, 200);                     // GD
 $image = Image::canvas(300, 200, backend: Backend::VIPS);
 ```
 
-## Switching Backends on-the-fly
-
-You can convert an image from one backend to another by using the `switchTo()` method.
+When the backend is not installed, `Image::make()` throws a `RuntimeException`. To check first:
 
 ```php
-use SergiX44\ImageZen\Image;
+if (Backend::VIPS->getDriver()->isAvailable()) {
+    // libvips is ready
+}
+```
+
+## Switching backends
+
+`switchTo()` moves an image to another backend, for example to use a format the first one cannot write:
+
+```php
 use SergiX44\ImageZen\Backend;
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
 
-$image = Image::make('path/to/image.jpg', Backend::GD);
+Image::make('photo.jpg')       // GD
+    ->fit(800, 800)
+    ->switchTo(Backend::VIPS)  // GD cannot write HEIC
+    ->save('photo.heic', Format::HEIC);
+```
 
-// switch to imagick
-$image->switchTo(Backend::IMAGICK);
+- The image moves as a lossless PNG, so nothing is lost but the conversion takes time on large images.
+- `switchTo()` discards every [snapshot](./concepts.md#snapshots) of the image.
+- `basePath()`, and so `exif()` and `iptc()`, keep reading the original file. `mime()` reports `image/png` from then
+  on.
 
-// switch to libvips
-$image->switchTo(Backend::VIPS);
+Methods that combine two images, `insert()`, `mask()` and `fill()` with an image, need both on the same backend.
+Switch the other image first:
 
-// switch back to GD
-$image->switchTo(Backend::GD);
+```php
+$photo = Image::make('photo.jpg', Backend::VIPS);
+$watermark = Image::make('watermark.png')->switchTo(Backend::VIPS);
+
+$photo->insert($watermark);
 ```
 
 ## Setting up libvips
@@ -86,24 +96,43 @@ The libvips backend talks to the [libvips](https://www.libvips.org) library thro
 `Backend::VIPS` keeps images as 8-bit sRGB with an alpha channel, like the other backends, and it places text the same
 way as GD.
 
-## Supported Formats
+## Formats
 
-All the available formats are listed in the `SergiX44\ImageZen\Format` enum,
-here is a list of them, and the supported backends:
+The output formats are the cases of the `SergiX44\ImageZen\Format` enum:
 
-| Format         | GD | Imagick | libvips |
-|----------------|----|:-------:|:-------:|
-| `Format::PNG`  | ✔  |    ✔    |    ✔    |
-| `Format::JPEG` | ✔  |    ✔    |    ✔    |
-| `Format::WEBP` | ✔  |    ✔    |    ✔    |
-| `Format::GIF`  | ✔  |    ✔    |    ✔    |
-| `Format::BMP`  | ✔  |    ✔    |   ✔ *   |
-| `Format::TIFF` | ❌  |    ✔    |    ✔    |
-| `Format::HEIC` | ❌  |    ✔    |   ✔ *   |
-| `Format::AVIF` | ✔  |    ✔    |   ✔ *   |
+| Format        | GD | Imagick | libvips |
+|---------------|:--:|:-------:|:-------:|
+| `Format::PNG` | ✔  |    ✔    |    ✔    |
+| `Format::JPG` | ✔  |    ✔    |    ✔    |
+| `Format::WEBP`| ✔  |    ✔    |    ✔    |
+| `Format::GIF` | ✔  |    ✔    |    ✔    |
+| `Format::BMP` | ✔  |    ✔    |   ✔ *   |
+| `Format::TIFF`| ❌ |    ✔    |    ✔    |
+| `Format::HEIC`| ❌ |    ✔    |   ✔ *   |
+| `Format::AVIF`| ✔  |    ✔    |   ✔ *   |
 
-\* libvips saves BMP through its ImageMagick module, and HEIC and AVIF through libheif with an HEVC or AV1 encoder: they
-depend on how libvips was built. When a format is missing, saving throws a `FormatNotSupportedException`.
+\* libvips saves BMP through its ImageMagick module, and HEIC and AVIF through libheif with an HEVC or AV1 encoder:
+they depend on how libvips was built. Your GD, ImageMagick and libheif builds can also leave out formats, such as AVIF
+on older GD versions.
 
-Imagick supports more formats than GD, but it's not available by default in most PHP installations.
-It's also marginally faster than GD, but it's not noticeable in most cases.
+When a backend cannot write a format, saving throws a `FormatNotSupportedException`. Reading depends on the same
+libraries: each backend decodes the formats its library was built with.
+
+`Format::JPG` is the JPEG format: there is no `Format::JPEG`. Each case has two helpers:
+
+```php
+Format::JPG->name(); // "jpg", a file extension
+Format::JPG->mime(); // "image/jpeg"
+```
+
+See [Loading and saving](./loading-and-saving.md#quality) for what the quality setting does in each format.
+
+## Differences between backends
+
+The backends are built on different libraries, so their output is close but not identical, pixel by pixel. The tests
+check each backend against its own reference images. A few getters also behave differently:
+
+- [`filesize()`](./alterations/filesize.md): GD and libvips return the size of the image encoded as PNG now;
+  Imagick returns the size of the data the image was loaded from.
+- [`mime()`](./alterations/mime.md): GD and libvips keep reporting the format the image was loaded from. With
+  Imagick, saving in another format can change it.

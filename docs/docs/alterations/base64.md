@@ -7,7 +7,8 @@ _modified_: true
 ```php
 ->base64([SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): string
 ```
-Return the image as base64 encoded string.
+
+Return the image as a base64 data URI, ready to use as the `src` of an image or in a CSS `url()`.
 
 ## Parameters
 
@@ -24,6 +25,6 @@ Return the image as base64 encoded string.
 ```php
 use SergiX44\ImageZen\Image;
 
-$base64 = Image::make('path/to/image.jpg')->base64(\SergiX44\ImageZen\Format::JPG); // data:image/jpg;base64,...
+$base64 = Image::make('path/to/image.jpg')->base64(\SergiX44\ImageZen\Format::JPG); // data:image/jpeg;base64,...
 
 ```

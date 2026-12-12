@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->heavyBlur([int $amount = 10]): SergiX44\ImageZen\Image
 ```
+
 Apply a heavy blur effect to the image.
 
 ## Parameters

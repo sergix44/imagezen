@@ -7,9 +7,10 @@ _modified_: true
 ```php
 ->stream([SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): Psr\Http\Message\StreamInterface
 ```
+
 Get the image as stream.
 
-See [Supported Formats](/docs/supported-formats#supported-formats-1) for a list of supported formats.
+See [Backends and formats](../supported-formats.md#formats) for the formats each backend can write, and [Quality](../loading-and-saving.md#quality) for what `$quality` does.
 
 ## Parameters
 

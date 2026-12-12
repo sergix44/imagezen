@@ -7,7 +7,9 @@ _modified_: true
 ```php
 ->basePath(): ?string
 ```
-Get the image path if it was loaded from a file.
+
+Get the path of the file the image was loaded from. Images loaded from a URL, a data URI or a native
+object, and canvases, return `null`.
 
 ## Parameters
 
@@ -15,7 +17,7 @@ _This method has no parameters._
 
 ## Returns
 
-`string`: The image path.
+`?string`: The image path, or `null`.
 
 ## Example
 

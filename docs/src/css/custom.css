@@ -1,30 +1,275 @@
-/**
- * Any CSS included here will be global. The classic template
- * bundles Infima by default. Infima is a CSS framework designed to
- * work well for content-centric websites.
+/*
+ * ImageZen theme, taken from the logo: dusk navy, sky rose and moon peach.
+ * Infima variables first, then the few components they do not reach.
  */
 
-/* You can override the default Infima variables here. */
 :root {
-    --ifm-color-primary: #242D40;
-    --ifm-color-primary-dark: #1A1F2A;
-    --ifm-color-primary-darker: #111521;
-    --ifm-color-primary-darkest: #0B0F19;
-    --ifm-color-primary-light: #394356;
-    --ifm-color-primary-lighter: #4C576B;
-    --ifm-color-primary-lightest: #667288;
-  --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+    --iz-navy: #1d2333;
+    --iz-navy-deep: #151a26;
+    --iz-rose: #b23a48;
+    --iz-moon: #f7dcc4;
+    --iz-mist: #5b6377;
+    --iz-line: #e4e6ec;
+    --iz-surface: #f5f6f9;
+
+    --ifm-color-primary: #b23a48;
+    --ifm-color-primary-dark: #a03441;
+    --ifm-color-primary-darker: #97313d;
+    --ifm-color-primary-darkest: #7d2932;
+    --ifm-color-primary-light: #ba4e5a;
+    --ifm-color-primary-lighter: #be5863;
+    --ifm-color-primary-lightest: #c9757f;
+
+    --ifm-background-color: #ffffff;
+    --ifm-font-color-base: var(--iz-navy);
+    --ifm-heading-color: var(--iz-navy);
+    --ifm-font-color-secondary: var(--iz-mist);
+
+    --ifm-heading-font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+    --ifm-font-family-monospace: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ifm-heading-font-weight: 700;
+    --ifm-h1-font-size: 2.25rem;
+    --ifm-h2-font-size: 1.5rem;
+    --ifm-h3-font-size: 1.3125rem;
+    --ifm-line-height-base: 1.65;
+
+    --ifm-code-font-size: 88%;
+    --ifm-code-background: #eef0f4;
+    --ifm-code-border-radius: 6px;
+    --ifm-code-padding-horizontal: 0.35rem;
+    --ifm-pre-border-radius: 10px;
+
+    --ifm-global-radius: 8px;
+    --ifm-hr-border-color: var(--iz-line);
+    --ifm-toc-border-color: var(--iz-line);
+    --ifm-table-border-color: var(--iz-line);
+    --ifm-table-stripe-background: transparent;
+
+    --ifm-navbar-height: 4rem;
+    --ifm-navbar-background-color: rgb(255 255 255 / 0.85);
+    --ifm-navbar-shadow: none;
+    --ifm-navbar-link-color: var(--iz-navy);
+    --ifm-navbar-item-padding-horizontal: 0.85rem;
+
+    --ifm-menu-link-padding-vertical: 0.3rem;
+    --ifm-menu-color: var(--iz-mist);
+    --ifm-menu-color-background-active: rgb(178 58 72 / 0.08);
+    --ifm-menu-color-background-hover: rgb(29 35 51 / 0.05);
+
+    --ifm-footer-background-color: var(--iz-navy);
+    --ifm-footer-color: #c9cede;
+    --ifm-footer-link-color: #c9cede;
+    --ifm-footer-link-hover-color: var(--iz-moon);
+    --ifm-footer-title-color: #ffffff;
+    --ifm-footer-padding-vertical: 3.5rem;
+
+    --docusaurus-highlighted-code-line-bg: rgb(178 58 72 / 0.1);
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
-[data-theme='dark'] {
-    --ifm-color-primary: #4B5D69;
-    --ifm-color-primary-dark: #3C4B55;
-    --ifm-color-primary-darker: #2E3A41;
-    --ifm-color-primary-darkest: #232B32;
-    --ifm-color-primary-light: #5A6E7A;
-    --ifm-color-primary-lighter: #6B7E8A;
-    --ifm-color-primary-lightest: #80959F;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+/* html[...] to match Infima's own dark selector, which would otherwise win on specificity */
+html[data-theme='dark'] {
+    --iz-mist: #9aa3b5;
+    --iz-line: #283043;
+    --iz-surface: var(--iz-navy);
+
+    --ifm-color-primary: #f0899a;
+    --ifm-color-primary-dark: #d87b8b;
+    --ifm-color-primary-darker: #cc7483;
+    --ifm-color-primary-darkest: #a8606c;
+    --ifm-color-primary-light: #f295a4;
+    --ifm-color-primary-lighter: #f29ba9;
+    --ifm-color-primary-lightest: #f5acb8;
+
+    --ifm-background-color: var(--iz-navy-deep);
+    --ifm-background-surface-color: var(--iz-navy);
+    --ifm-font-color-base: #e6e8ee;
+    --ifm-heading-color: #f3f4f7;
+
+    --ifm-code-background: #232a3c;
+    --ifm-toc-border-color: var(--iz-line);
+    --ifm-navbar-background-color: rgb(21 26 38 / 0.85);
+    --ifm-navbar-link-color: #e6e8ee;
+    --ifm-menu-color-background-active: rgb(240 137 154 / 0.1);
+    --ifm-menu-color-background-hover: rgb(255 255 255 / 0.05);
+
+    --ifm-footer-background-color: #10141e;
+
+    --docusaurus-highlighted-code-line-bg: rgb(240 137 154 / 0.12);
+}
+
+::selection {
+    background: var(--iz-moon);
+    color: var(--iz-navy);
+}
+
+/* Headings */
+
+h1, h2, h3, h4,
+.navbar__title {
+    font-family: var(--ifm-heading-font-family);
+    letter-spacing: -0.015em;
+}
+
+.markdown h1:first-child {
+    --ifm-h1-font-size: 2.5rem;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+}
+
+.markdown h2 {
+    margin-top: 2.5rem;
+}
+
+/* Navbar */
+
+.navbar {
+    backdrop-filter: saturate(160%) blur(12px);
+    border-bottom: 1px solid var(--iz-line);
+}
+
+.navbar__brand {
+    gap: 0.15rem;
+}
+
+.navbar__logo img {
+    border-radius: 50%;
+}
+
+.navbar__title {
+    font-size: 1.2rem;
+    font-weight: 750;
+}
+
+.navbar__link {
+    font-weight: 500;
+}
+
+.header-github-link::before {
+    content: '';
+    display: flex;
+    width: 22px;
+    height: 22px;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+.header-github-link:hover {
+    color: var(--ifm-color-primary);
+}
+
+/* Sidebar */
+
+.theme-doc-sidebar-container {
+    border-right-color: var(--iz-line) !important;
+}
+
+.menu {
+    font-size: 0.925rem;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+    font-weight: 600;
+}
+
+.menu__list-item-collapsible .menu__link--sublist,
+.menu__link--sublist-caret {
+    color: var(--ifm-font-color-base);
+    font-weight: 600;
+}
+
+.theme-doc-sidebar-item-category-level-2 > .menu__list-item-collapsible .menu__link {
+    font-family: var(--ifm-heading-font-family);
+}
+
+/* Content */
+
+.markdown {
+    --ifm-link-decoration: underline;
+}
+
+.markdown a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+.markdown a:hover {
+    text-decoration-thickness: 2px;
+}
+
+code {
+    border: none;
+}
+
+div[class*='codeBlockContainer'] {
+    border: 1px solid var(--iz-line);
+    box-shadow: none;
+}
+
+table {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.925rem;
+}
+
+table thead tr {
+    background: var(--iz-surface);
+    border-bottom: 2px solid var(--iz-line);
+}
+
+table th {
+    text-align: left;
+    font-weight: 600;
+}
+
+table tr:nth-child(2n) {
+    background: transparent;
+}
+
+/* Generated index cards (method groups) */
+
+.card {
+    border: 1px solid var(--iz-line);
+    box-shadow: none;
+    transition: border-color 150ms ease;
+}
+
+.card:hover {
+    border-color: var(--ifm-color-primary);
+}
+
+.card h2 {
+    font-size: 1.05rem;
+}
+
+/* Footer */
+
+.footer {
+    border-top: 1px solid var(--iz-line);
+}
+
+.footer__title {
+    font-family: var(--ifm-heading-font-family);
+    font-weight: 650;
+}
+
+.footer__copyright {
+    color: #9aa3b5;
+    font-size: 0.875rem;
+}
+
+/* Keyboard focus */
+
+:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
 }

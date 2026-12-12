@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->widen(int $width, [?Closure $callback = null]): SergiX44\ImageZen\Image
 ```
+
 Widen the image to the given width.
 
 ## Parameters

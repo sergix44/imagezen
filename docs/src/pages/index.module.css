@@ -1,23 +1,185 @@
-/**
- * CSS files with the .module.css suffix will be treated as CSS modules
- * and scoped locally.
- */
+/* Hero */
 
-.heroBanner {
-  padding: 4rem 0;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
+.hero {
+    overflow: hidden;
+    padding: 5rem 0 4.5rem;
 }
 
-@media screen and (max-width: 996px) {
-  .heroBanner {
-    padding: 2rem;
-  }
+.heroGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 4rem;
 }
 
-.buttons {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.intro {
+    max-width: 34rem;
+}
+
+.wordmark {
+    margin: 0 0 1.25rem;
+    font-size: clamp(3.5rem, 8vw, 6rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+}
+
+.lede {
+    margin-bottom: 2rem;
+    color: var(--iz-mist);
+    font-size: 1.3125rem;
+    line-height: 1.5;
+}
+
+.install {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 26rem;
+    margin-bottom: 1.25rem;
+    padding: 0.35rem 0.35rem 0.35rem 1rem;
+    border: 1px solid var(--iz-line);
+    border-radius: 10px;
+    background: var(--iz-surface);
+}
+
+.install code {
+    padding: 0;
+    background: none;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow-x: auto;
+}
+
+.install code::before {
+    content: '$ ';
+    color: var(--iz-mist);
+}
+
+.copy {
+    flex-shrink: 0;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--iz-line);
+    border-radius: 7px;
+    background: var(--ifm-background-color);
+    color: var(--ifm-font-color-base);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.copy:hover {
+    border-color: var(--ifm-color-primary);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.requirements {
+    margin: 1.25rem 0 0;
+    color: var(--iz-mist);
+    font-size: 0.875rem;
+}
+
+/* Sections */
+
+.section {
+    padding: 4.5rem 0;
+    border-top: 1px solid var(--iz-line);
+}
+
+.sectionTitle {
+    margin: 0 0 2.5rem;
+    font-size: 2.25rem;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem 3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.feature {
+    margin: 0;
+    padding-top: 1rem;
+    border-top: 2px solid var(--ifm-font-color-base);
+}
+
+.feature h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.125rem;
+}
+
+.feature h3 a {
+    color: inherit;
+}
+
+.feature h3 a:hover {
+    color: var(--ifm-color-primary);
+}
+
+.feature p {
+    margin: 0;
+    color: var(--iz-mist);
+}
+
+/* Agent docs */
+
+.agents {
+    padding: 4rem 0;
+    background: var(--iz-surface);
+    border-top: 1px solid var(--iz-line);
+}
+
+.agentsGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+}
+
+.agentsGrid .sectionTitle {
+    margin: 0;
+    max-width: 16ch;
+}
+
+.agentsGrid p {
+    margin: 0;
+    max-width: 36rem;
+    font-size: 1.125rem;
+}
+
+@media (max-width: 996px) {
+    .hero {
+        padding: 3rem 0;
+    }
+
+    .heroGrid,
+    .agentsGrid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3rem;
+    }
+
+    .features {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .features {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sectionTitle {
+        font-size: 1.75rem;
+    }
 }

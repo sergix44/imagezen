@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->brightness([int $level = 0]): SergiX44\ImageZen\Image
 ```
+
 Changes the brightness of the image.
 
 ## Parameters

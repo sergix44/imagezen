@@ -35,3 +35,4 @@ $image = Image::make('path/to/image.jpg')
     }); // draw a red line from (0, 0) to (100, 100)
 
 ```
+

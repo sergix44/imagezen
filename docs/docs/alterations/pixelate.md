@@ -7,11 +7,12 @@ _modified_: true
 ```php
 ->pixelate(int $size): SergiX44\ImageZen\Image
 ```
+
 Pixelate a given part of the image.
 
 ## Parameters
 
-- `int $size`: The amount of pixelation
+- `int $size`: The size of each block, in pixels
 
 
 ## Returns

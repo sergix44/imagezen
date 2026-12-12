@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->polygon(array $points, [?Closure $callback = null]): SergiX44\ImageZen\Image
 ```
+
 Draw a polygon shape on the image.
 
 ## Parameters

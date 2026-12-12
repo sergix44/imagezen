@@ -7,7 +7,8 @@ _modified_: true
 ```php
 ->pickColor(int $x, int $y): SergiX44\ImageZen\Draws\Color
 ```
-Get text color at a given position.
+
+Get the color of the pixel at a given position, with its transparency.
 
 ## Parameters
 

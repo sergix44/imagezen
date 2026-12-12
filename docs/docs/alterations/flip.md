@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->flip([SergiX44\ImageZen\Draws\Flip $flip = SergiX44\ImageZen\Draws\Flip::HORIZONTAL]): SergiX44\ImageZen\Image
 ```
+
 Flip the image along the horizontal or vertical axis.
 
 ## Parameters

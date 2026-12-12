@@ -7,7 +7,10 @@ _modified_: true
 ```php
 ->register(string ...$classes): SergiX44\ImageZen\Image
 ```
-Register a new alteration.
+
+Register one or more custom alterations on this image, so they can be called as methods.
+
+Registration lasts for this image only. See [Alterations](../extend.md#alterations).
 
 ## Parameters
 

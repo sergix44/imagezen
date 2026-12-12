@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->resize([?int $width = null], [?int $height = null], [?Closure $constraints = null]): SergiX44\ImageZen\Image
 ```
+
 Resizes current image based on given width and/or height. To constraint the resize command, pass an optional Closure callback as third parameter.
 
 ## Parameters

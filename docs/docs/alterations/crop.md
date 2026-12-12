@@ -9,14 +9,16 @@ _modified_: true
 ->crop(int $width, int $height, [?int $x = null], [?int $y = null]): SergiX44\ImageZen\Image
 ```
 
-Crop the image to the given dimensions. If no x and y coordinates are given, the center of the image will be used.
+Cut out a rectangular part of the image. Without `x` and `y`, the part is taken from the center of the image.
 
 ## Parameters
 
 - `int $width`: The width of the crop
 - `int $height`: The height of the crop
-- `?int $x`: The x-coordinate of the crop's center
-- `?int $y`: The y-coordinate of the crop's center
+- `?int $x`: The x-coordinate of the top-left corner of the part to keep
+- `?int $y`: The y-coordinate of the top-left corner of the part to keep
+
+Pass both `x` and `y`, or neither.
 
 ## Returns
 
@@ -34,3 +36,4 @@ $image = Image::make('path/to/image.jpg')
     ->crop(200, 200, 0, 0); // crop the image to 200x200 pixels, from the top left corner
 
 ```
+

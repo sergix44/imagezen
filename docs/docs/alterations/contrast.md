@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->contrast(int $level): SergiX44\ImageZen\Image
 ```
+
 Changes the contrast of the image.
 
 ## Parameters

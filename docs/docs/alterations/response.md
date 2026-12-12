@@ -7,6 +7,7 @@ _modified_: true
 ```php
 ->response([SergiX44\ImageZen\Format $format = SergiX44\ImageZen\Format::PNG], [int $quality = 90]): Psr\Http\Message\ResponseInterface
 ```
+
 Return a PSR-7 response with the image as body.
 
 ## Parameters

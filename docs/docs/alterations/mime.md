@@ -7,7 +7,9 @@ _modified_: true
 ```php
 ->mime(): string
 ```
-Get the image mime type.
+
+Get the MIME type of the format the image was loaded from, such as `image/jpeg`. A canvas reports `image/png`, and so
+does an image after `switchTo()`.
 
 ## Parameters
 

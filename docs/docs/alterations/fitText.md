@@ -7,10 +7,14 @@ _modified_: true
 ```php
 ->fitText(string $text, SergiX44\ImageZen\Draws\Size $size, [?Closure $callback = null]): SergiX44\ImageZen\Image
 ```
+
 Write text to the image and fit it into the given dimensions.
 
 The text starts at the size set in the callback and gets smaller until both its width and height fit the box,
 down to a size of 1.
+
+The box is a `Size` whose pivot point is its top-left corner. See [Drawing text and shapes](../drawing.md#text) for
+the options of the callback.
 
 ## Parameters
 
