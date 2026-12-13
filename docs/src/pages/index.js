@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Layout from '@theme/Layout';
@@ -100,7 +101,7 @@ function Features() {
                 <h2 className={styles.sectionTitle}>One API, three image backends</h2>
                 <ul className={styles.features}>
                     {FEATURES.map(({title, body, to}) => (
-                        <li key={title} className={styles.feature}>
+                        <li key={title} className={clsx('card', styles.feature)}>
                             <h3><Link to={to}>{title}</Link></h3>
                             <p>{body}</p>
                         </li>

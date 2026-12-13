@@ -123,8 +123,24 @@ h1, h2, h3, h4,
 /* Navbar */
 
 .navbar {
-    backdrop-filter: saturate(160%) blur(12px);
     border-bottom: 1px solid var(--iz-line);
+}
+
+/*
+ * The blur sits on a pseudo-element: a backdrop-filter on .navbar itself would make it the containing block of the
+ * fixed mobile sidebar, which would then be cut to the height of the navbar.
+ */
+.navbar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    backdrop-filter: saturate(160%) blur(12px);
+}
+
+/* Infima gives the mobile sidebar the navbar background, which is translucent for the blur */
+.navbar-sidebar {
+    background-color: var(--ifm-background-color);
 }
 
 .navbar__brand {

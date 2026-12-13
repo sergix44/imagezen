@@ -102,16 +102,23 @@
 .features {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.5rem 3rem;
+    gap: 1.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
+/* The card look comes from Infima's .card, styled in custom.css */
 .feature {
+    position: relative;
     margin: 0;
-    padding-top: 1rem;
-    border-top: 2px solid var(--ifm-font-color-base);
+    padding: 1.5rem;
+}
+
+.feature:has(a:focus-visible) {
+    border-color: var(--ifm-color-primary);
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 2px;
 }
 
 .feature h3 {
@@ -121,9 +128,21 @@
 
 .feature h3 a {
     color: inherit;
+    text-decoration: none;
 }
 
-.feature h3 a:hover {
+.feature h3 a:focus-visible {
+    outline: none;
+}
+
+/* Stretch the title link over the card: the whole card is clickable, and the link is still named by the title */
+.feature h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.feature:hover h3 a {
     color: var(--ifm-color-primary);
 }
 
