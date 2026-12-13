@@ -777,6 +777,42 @@ it('can trim around content away from the centre', function ($driver) {
         ->and($image->height())->toBeBetween(21, 22);
 })->with('drivers');
 
+it('trims only the given sides', function ($driver, ?array $sides, int $feather, array $size, array $corner) {
+    prepare($this, '_', $driver);
+
+    // a red 60x50 rectangle at 40,30
+    $image = Image::canvas(300, 200, backend: $driver)
+        ->insert(Image::canvas(60, 50, Color::rgb(255, 0, 0), $driver), Position::TOP_LEFT, 40, 30)
+        ->trim(TrimFrom::TRANSPARENT, $sides, feather: $feather);
+
+    // where the top-left corner of the rectangle ends up
+    [$x, $y] = $corner;
+    $red = fn (int $x, int $y) => $image->pickColor($x, $y)->toHex() === '#ff0000';
+
+    expect([$image->width(), $image->height()])->toBe($size)
+        ->and($red($x, $y))->toBeTrue()
+        ->and($x === 0 || !$red($x - 1, $y))->toBeTrue()
+        ->and($y === 0 || !$red($x, $y - 1))->toBeTrue();
+})->with('drivers', [
+    'top' => [[Position::TOP], 0, [300, 170], [40, 0]],
+    'bottom' => [[Position::BOTTOM], 0, [300, 80], [40, 30]],
+    'left' => [[Position::LEFT], 0, [260, 200], [0, 30]],
+    'right' => [[Position::RIGHT], 0, [100, 200], [40, 30]],
+    'top and left' => [[Position::TOP, Position::LEFT], 0, [260, 170], [0, 0]],
+    'bottom and right' => [[Position::BOTTOM, Position::RIGHT], 0, [100, 80], [40, 30]],
+    'left with a feather' => [[Position::LEFT], 5, [265, 200], [5, 30]],
+    'right with a feather' => [[Position::RIGHT], 5, [105, 200], [40, 30]],
+    'all with a feather past the edges' => [null, 50, [150, 130], [40, 30]],
+]);
+
+it('leaves an image with nothing to trim as it is', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $image = Image::canvas(300, 200, backend: $driver)->trim(TrimFrom::TRANSPARENT, Position::TOP);
+
+    expect([$image->width(), $image->height()])->toBe([300, 200]);
+})->with('drivers');
+
 it('can output an image as base64 with png', function ($driver, $file) {
     prepare($this, '_', $driver);
     $b64 = Image::make($file, $driver)->base64();
