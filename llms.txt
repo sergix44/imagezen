@@ -77,3 +77,4 @@ Key facts for writing code with ImageZen:
 - [`switchTo()`](https://sergix44.github.io/imagezen/docs/alterations/switchTo.md): Convert the image to another backend.
 - [`filter()`](https://sergix44.github.io/imagezen/docs/alterations/filter.md): Apply a filter to the image.
 - [`register()`](https://sergix44.github.io/imagezen/docs/alterations/register.md): Register one or more custom alterations on this image, so they can be called as methods.
+- [`distort()`](https://sergix44.github.io/imagezen/docs/alterations/distort.md): Draw another image on top of the current image, stretched in perspective so its corners land on the given points.

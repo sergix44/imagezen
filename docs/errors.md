@@ -24,11 +24,12 @@ These methods check their arguments and throw an `InvalidArgumentException` outs
 | [`blur($amount)`](https://sergix44.github.io/imagezen/docs/alterations/blur.md), [`heavyBlur($amount)`](https://sergix44.github.io/imagezen/docs/alterations/heavyBlur.md) | 1 to 100 |
 | [`brightness($level)`](https://sergix44.github.io/imagezen/docs/alterations/brightness.md), [`contrast($level)`](https://sergix44.github.io/imagezen/docs/alterations/contrast.md) | -100 to 100 |
 | [`colorize($red, $green, $blue)`](https://sergix44.github.io/imagezen/docs/alterations/colorize.md) | -100 to 100 each |
+| [`distort($image, ...$corners)`](https://sergix44.github.io/imagezen/docs/alterations/distort.md) | Corners forming a convex shape, clockwise from the top-left |
 | [`opacity($transparency)`](https://sergix44.github.io/imagezen/docs/alterations/opacity.md)    | 0 to 100            |
 | [`polygon($points)`](https://sergix44.github.io/imagezen/docs/alterations/polygon.md)          | At least 3 points, integer coordinates |
 
 ## Combining images from different backends
 
-`insert()`, `mask()` and `fill()` with an image need both images on the same backend. `fill()` checks it and throws an
-`InvalidArgumentException`; the others fail with a PHP error. Call [`switchTo()`](https://sergix44.github.io/imagezen/docs/alterations/switchTo.md) on one
+`insert()`, `distort()`, `mask()` and `fill()` with an image need both images on the same backend. `fill()` checks it
+and throws an `InvalidArgumentException`; the others fail with a PHP error. Call [`switchTo()`](https://sergix44.github.io/imagezen/docs/alterations/switchTo.md) on one
 of them first.
