@@ -63,12 +63,13 @@ class WriteTextFit extends AbstractText
 
         $this->shrink($text);
 
+        // the text starts from the baseline, put the top of the box on the pivot
         $this->writeWithImagick(
             $image,
             $text,
             $driver,
             $this->size->pivot->x,
-            $this->size->pivot->y,
+            $this->size->pivot->y + $text->baseline(),
         );
 
         return null;

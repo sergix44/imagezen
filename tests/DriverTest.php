@@ -892,6 +892,36 @@ it('can draw a text with a shadow', function ($driver, $file) {
     unlink($out);
 })->with('drivers', 'fruit');
 
+it('places multi-line text where its alignment says', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $write = fn (Position $align) => Image::canvas(300, 600, backend: $driver)
+        ->text("I\nI\nI", 150, 300, fn (Text $text) => $text->size(80)->align($align));
+    // the left, top, right and bottom edges of the ink: an opaque pixel in a corner keeps that corner when trimming
+    $ink = function (Image $image): array {
+        [$width, $height] = [$image->width(), $image->height()];
+        $fromTopLeft = (clone $image)->pixel(Color::black(), $width - 1, $height - 1)->trim(TrimFrom::TRANSPARENT);
+        $toBottomRight = (clone $image)->pixel(Color::black(), 0, 0)->trim(TrimFrom::TRANSPARENT);
+
+        return [$width - $fromTopLeft->width(), $height - $fromTopLeft->height(), $toBottomRight->width(), $toBottomRight->height()];
+    };
+
+    [$left, $top, $right] = $ink($write(Position::TOP));
+    expect(($left + $right) / 2)->toBeBetween(145, 155)
+        ->and($top)->toBeBetween(300, 325);
+
+    [, $top, , $bottom] = $ink($write(Position::CENTER));
+    expect(($top + $bottom) / 2)->toBeBetween(295, 305);
+
+    [$left, , $right, $bottom] = $ink($write(Position::BOTTOM));
+    expect(($left + $right) / 2)->toBeBetween(145, 155)
+        ->and($bottom)->toBeBetween(275, 301);
+
+    // by default the first baseline is on y, with the capital letter above it
+    [, $top] = $ink($write(Position::TOP_LEFT));
+    expect($top)->toBeBetween(240, 250);
+})->with('drivers');
+
 it('can fit a text in a box', function ($driver, $file) {
     [$out, $expected] = prepare($this, 'fruit_with_text_fit', $driver);
 

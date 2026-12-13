@@ -54,7 +54,7 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
         }
 
         if ($text->hasFont()) {
-            if ($text->angle !== 0 || $text->align !== Position::TOP_LEFT) {
+            if (!$text->startsAtBaseline()) {
                 switch ($text->align) {
                     case Position::TOP:
                     case Position::TOP_MIDDLE:
@@ -266,70 +266,22 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
     {
         $color = $driver->parseColor($text->color);
 
-        $draw = new \ImagickDraw();
-        $draw->setTextAntialias(true);
-        $draw->setFont($text->fontPath);
-        $draw->setFontSize($text->size);
+        $draw = $text->draw();
         $draw->setFillColor($color->getPixel());
-        $draw->setTextKerning($text->kerning);
-        if ($text->interline !== null) {
-            $interline = $text->interline * $text->getPointSize();
-            $interline -= $text->getPointSize();
-            $draw->setTextInterLineSpacing($interline);
-        }
 
-        switch ($text->align) {
-            case Position::CENTER:
-            case Position::CENTER_MIDDLE:
-            case Position::TOP_MIDDLE:
-            case Position::BOTTOM_MIDDLE:
-                $align = \Imagick::ALIGN_CENTER;
+        // ImageMagick lines up every line on x, and draws the first baseline at y
+        [$fractionX, $fractionY] = $text->align->textAnchor();
+        $draw->setTextAlignment(match ($fractionX) {
+            0.5 => \Imagick::ALIGN_CENTER,
+            1.0 => \Imagick::ALIGN_RIGHT,
+            default => \Imagick::ALIGN_LEFT,
+        });
 
-                break;
-
-            case Position::RIGHT:
-            case Position::CENTER_RIGHT:
-            case Position::TOP_RIGHT:
-            case Position::BOTTOM_RIGHT:
-                $align = \Imagick::ALIGN_RIGHT;
-
-                break;
-            default:
-            case Position::LEFT:
-            case Position::CENTER_LEFT:
-            case Position::TOP_LEFT:
-            case Position::BOTTOM_LEFT:
-                $align = \Imagick::ALIGN_LEFT;
-
-                break;
-        }
-
-        $draw->setTextAlignment($align);
-
-        switch ($text->align) {
-            case Position::CENTER:
-            case Position::CENTER_MIDDLE:
-            case Position::CENTER_LEFT:
-            case Position::CENTER_RIGHT:
-            case Position::TOP:
-            case Position::TOP_MIDDLE:
-            case Position::TOP_LEFT:
-            case Position::TOP_RIGHT:
-                $dimensions = $image->getCore()->queryFontMetrics($draw, $text->text);
-                $y = $y + $dimensions['textHeight'] * 0.65 / 2;
-
-                break;
-
-            default:
-            case Position::BOTTOM:
-            case Position::BOTTOM_MIDDLE:
-            case Position::BOTTOM_LEFT:
-            case Position::BOTTOM_RIGHT:
-                $dimensions = $image->getCore()->queryFontMetrics($draw, $text->text);
-                $y += $dimensions['characterHeight'];
-
-                break;
-        }
+        // from the anchor down to the first baseline, turned with the text as it turns around where it starts
+        $drop = $text->startsAtBaseline() ? 0 : $text->baseline() - $fractionY * $text->getBox()->getSize()->height;
+        $radians = deg2rad($text->angle);
+        $startX = $x + $drop * sin($radians);
+        $startY = $y + $drop * cos($radians);
 
         if ($text->background !== null) {
             $draw->setTextUnderColor($driver->parseColor($text->background)->getPixel());
@@ -337,7 +289,6 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
 
         if ($text->stroke !== null) {
             $draw->setStrokeColor($driver->parseColor($text->strokeColor)->getPixel());
-            $draw->setStrokeWidth($text->stroke);
             $draw->setStrokeAntialias(true);
         }
 
@@ -345,15 +296,15 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
             $draw->setFillColor($driver->parseColor($text->shadowColor)->getPixel());
             $image->getCore()->annotateImage(
                 $draw,
-                $x + $text->shadowX,
-                $y + $text->shadowY,
+                $startX + $text->shadowX,
+                $startY + $text->shadowY,
                 $text->angle * (-1),
                 $text->text
             );
             $draw->setFillColor($color->getPixel());
         }
 
-        $image->getCore()->annotateImage($draw, $x, $y, $text->angle * (-1), $text->text);
+        $image->getCore()->annotateImage($draw, $startX, $startY, $text->angle * (-1), $text->text);
     }
 
     public function writeWithVips(Image $image, VipsText $text, int $x, int $y): void
@@ -395,21 +346,11 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
             $block = $block->composite($layers, array_fill(0, count($layers), BlendMode::OVER));
         }
 
-        // as in GD: the first baseline starts at x,y, unless an alignment or an angle anchors a corner of the box
-        if ($text->align === Position::TOP_LEFT && $text->angle === 0) {
+        if ($text->startsAtBaseline()) {
             [$anchorX, $anchorY] = [0, $layout->baseline];
         } else {
-            [$anchorX, $anchorY] = match ($text->align) {
-                Position::TOP, Position::TOP_MIDDLE => [$layout->width / 2, 0],
-                Position::RIGHT, Position::TOP_RIGHT => [$layout->width, 0],
-                Position::CENTER, Position::CENTER_MIDDLE => [$layout->width / 2, $layout->height / 2],
-                Position::CENTER_LEFT => [0, $layout->height / 2],
-                Position::CENTER_RIGHT => [$layout->width, $layout->height / 2],
-                Position::BOTTOM, Position::BOTTOM_MIDDLE => [$layout->width / 2, $layout->height],
-                Position::BOTTOM_LEFT => [0, $layout->height],
-                Position::BOTTOM_RIGHT => [$layout->width, $layout->height],
-                Position::LEFT, Position::TOP_LEFT => [0, 0],
-            };
+            [$fractionX, $fractionY] = $text->align->textAnchor();
+            [$anchorX, $anchorY] = [$layout->width * $fractionX, $layout->height * $fractionY];
         }
         $anchorX += $pad;
         $anchorY += $pad;

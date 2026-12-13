@@ -111,6 +111,15 @@ abstract class Text
         return $this;
     }
 
+    /**
+     * Whether x, y is where the first baseline starts, as in GD's imagettftext(): with the default alignment and no
+     * angle. Otherwise x, y is the point of the text block the alignment names.
+     */
+    public function startsAtBaseline(): bool
+    {
+        return $this->align === Position::TOP_LEFT && $this->angle === 0;
+    }
+
     public function hasShadow(): bool
     {
         return $this->shadowX !== 0 || $this->shadowY !== 0;
