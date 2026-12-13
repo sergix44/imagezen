@@ -26,11 +26,12 @@ These methods check their arguments and throw an `InvalidArgumentException` outs
 | [`blur($amount)`](./alterations/blur.md), [`heavyBlur($amount)`](./alterations/heavyBlur.md) | 1 to 100 |
 | [`brightness($level)`](./alterations/brightness.md), [`contrast($level)`](./alterations/contrast.md) | -100 to 100 |
 | [`colorize($red, $green, $blue)`](./alterations/colorize.md) | -100 to 100 each |
+| [`distort($image, ...$corners)`](./alterations/distort.md) | Corners forming a convex shape, clockwise from the top-left |
 | [`opacity($transparency)`](./alterations/opacity.md)    | 0 to 100            |
 | [`polygon($points)`](./alterations/polygon.md)          | At least 3 points, integer coordinates |
 
 ## Combining images from different backends
 
-`insert()`, `mask()` and `fill()` with an image need both images on the same backend. `fill()` checks it and throws an
-`InvalidArgumentException`; the others fail with a PHP error. Call [`switchTo()`](./alterations/switchTo.md) on one
+`insert()`, `distort()`, `mask()` and `fill()` with an image need both images on the same backend. `fill()` checks it
+and throws an `InvalidArgumentException`; the others fail with a PHP error. Call [`switchTo()`](./alterations/switchTo.md) on one
 of them first.

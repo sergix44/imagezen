@@ -11,6 +11,7 @@ _modified_: true
 Cut away borders of a single color, such as the white space around a scan.
 
 The border color is read from the top-left or the bottom-right pixel, or is transparency with `TrimFrom::TRANSPARENT`.
+The sides not listed in `$away` stay where they are. An image that is all border color is left as it is.
 
 ## Parameters
 

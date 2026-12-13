@@ -205,6 +205,78 @@ it('can crop an image', function ($driver, $file) {
     unlink($out);
 })->with('drivers', 'baboon');
 
+it('can distort an image on top of another', function ($driver, $file, $file2) {
+    [$out, $expected] = prepare($this, 'fruit_with_baboon_distorted', $driver);
+
+    Image::make($file, $driver)
+        ->distort(Image::make($file2, $driver), new Point(180, 90), new Point(470, 60), new Point(500, 400), new Point(150, 380))
+        ->save($out, quality: 100);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected);
+    unlink($out);
+})->with('drivers', 'fruit', 'baboon');
+
+it('can distort an image on a transparent canvas', function ($driver, $file) {
+    [$out, $expected] = prepare($this, 'baboon_distorted', $driver);
+
+    Image::canvas(200, 200, backend: $driver)
+        ->distort(Image::make($file, $driver), new Point(30, 10), new Point(190, 40), new Point(170, 190), new Point(10, 150))
+        ->save($out, quality: 100);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected);
+    unlink($out);
+})->with('drivers', 'baboon');
+
+it('distorts only inside the corners, clipped to the image', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $red = Image::canvas(10, 10, Color::rgb(255, 0, 0), $driver);
+
+    $inside = Image::canvas(100, 100, Color::white(), $driver)
+        ->distort($red, new Point(20, 20), new Point(80, 30), new Point(70, 80), new Point(30, 70));
+
+    expect($inside->pickColor(50, 50)->toHex())->toBe('#ff0000')
+        ->and($inside->pickColor(5, 5)->toHex())->toBe('#ffffff')
+        ->and($inside->pickColor(90, 50)->toHex())->toBe('#ffffff')
+        ->and($inside->pickColor(50, 95)->toHex())->toBe('#ffffff');
+
+    $covering = Image::canvas(50, 50, Color::white(), $driver)
+        ->distort($red, new Point(-10, -10), new Point(60, -10), new Point(60, 60), new Point(-10, 60));
+
+    expect($covering->pickColor(0, 0)->toHex())->toBe('#ff0000')
+        ->and($covering->pickColor(49, 49)->toHex())->toBe('#ff0000');
+
+    $outside = Image::canvas(50, 50, Color::white(), $driver)
+        ->distort($red, new Point(60, 60), new Point(90, 60), new Point(90, 90), new Point(60, 90));
+
+    expect($outside->pickColor(49, 49)->toHex())->toBe('#ffffff');
+
+    // the horizon of this perspective crosses the centre of pixel (12, 11), just outside the right edge
+    $horizon = Image::canvas(20, 20, Color::white(), $driver)
+        ->distort($red, new Point(0, 8), new Point(14, 8), new Point(12, 12), new Point(9, 17));
+
+    // at most a light antialiased edge, not a pixel of the source
+    expect($horizon->pickColor(12, 11)->green)->toBeGreaterThan(150);
+})->with('drivers');
+
+it('rejects distort corners that do not form a convex shape', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make($file, $driver);
+    $source = Image::make($file, $driver);
+
+    // bottom corners swapped: the edges cross
+    expect(fn () => $image->distort($source, new Point(0, 0), new Point(10, 0), new Point(0, 10), new Point(10, 10)))
+        ->toThrow(InvalidArgumentException::class, 'The corners must form a convex shape')
+        // three corners in a line
+        ->and(fn () => $image->distort($source, new Point(0, 0), new Point(5, 0), new Point(10, 0), new Point(0, 10)))
+        ->toThrow(InvalidArgumentException::class, 'The corners must form a convex shape');
+})->with('drivers', 'tile');
+
 it('can fill a canvas with a color', function ($driver) {
     [$out, $expected] = prepare($this, 'canvas_color_fill', $driver);
 
@@ -705,6 +777,42 @@ it('can trim around content away from the centre', function ($driver) {
         ->and($image->height())->toBeBetween(21, 22);
 })->with('drivers');
 
+it('trims only the given sides', function ($driver, ?array $sides, int $feather, array $size, array $corner) {
+    prepare($this, '_', $driver);
+
+    // a red 60x50 rectangle at 40,30
+    $image = Image::canvas(300, 200, backend: $driver)
+        ->insert(Image::canvas(60, 50, Color::rgb(255, 0, 0), $driver), Position::TOP_LEFT, 40, 30)
+        ->trim(TrimFrom::TRANSPARENT, $sides, feather: $feather);
+
+    // where the top-left corner of the rectangle ends up
+    [$x, $y] = $corner;
+    $red = fn (int $x, int $y) => $image->pickColor($x, $y)->toHex() === '#ff0000';
+
+    expect([$image->width(), $image->height()])->toBe($size)
+        ->and($red($x, $y))->toBeTrue()
+        ->and($x === 0 || !$red($x - 1, $y))->toBeTrue()
+        ->and($y === 0 || !$red($x, $y - 1))->toBeTrue();
+})->with('drivers', [
+    'top' => [[Position::TOP], 0, [300, 170], [40, 0]],
+    'bottom' => [[Position::BOTTOM], 0, [300, 80], [40, 30]],
+    'left' => [[Position::LEFT], 0, [260, 200], [0, 30]],
+    'right' => [[Position::RIGHT], 0, [100, 200], [40, 30]],
+    'top and left' => [[Position::TOP, Position::LEFT], 0, [260, 170], [0, 0]],
+    'bottom and right' => [[Position::BOTTOM, Position::RIGHT], 0, [100, 80], [40, 30]],
+    'left with a feather' => [[Position::LEFT], 5, [265, 200], [5, 30]],
+    'right with a feather' => [[Position::RIGHT], 5, [105, 200], [40, 30]],
+    'all with a feather past the edges' => [null, 50, [150, 130], [40, 30]],
+]);
+
+it('leaves an image with nothing to trim as it is', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $image = Image::canvas(300, 200, backend: $driver)->trim(TrimFrom::TRANSPARENT, Position::TOP);
+
+    expect([$image->width(), $image->height()])->toBe([300, 200]);
+})->with('drivers');
+
 it('can output an image as base64 with png', function ($driver, $file) {
     prepare($this, '_', $driver);
     $b64 = Image::make($file, $driver)->base64();
@@ -819,6 +927,36 @@ it('can draw a text with a shadow', function ($driver, $file) {
         ->imageSimilarTo($expected);
     unlink($out);
 })->with('drivers', 'fruit');
+
+it('places multi-line text where its alignment says', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $write = fn (Position $align) => Image::canvas(300, 600, backend: $driver)
+        ->text("I\nI\nI", 150, 300, fn (Text $text) => $text->size(80)->align($align));
+    // the left, top, right and bottom edges of the ink: an opaque pixel in a corner keeps that corner when trimming
+    $ink = function (Image $image): array {
+        [$width, $height] = [$image->width(), $image->height()];
+        $fromTopLeft = (clone $image)->pixel(Color::black(), $width - 1, $height - 1)->trim(TrimFrom::TRANSPARENT);
+        $toBottomRight = (clone $image)->pixel(Color::black(), 0, 0)->trim(TrimFrom::TRANSPARENT);
+
+        return [$width - $fromTopLeft->width(), $height - $fromTopLeft->height(), $toBottomRight->width(), $toBottomRight->height()];
+    };
+
+    [$left, $top, $right] = $ink($write(Position::TOP));
+    expect(($left + $right) / 2)->toBeBetween(145, 155)
+        ->and($top)->toBeBetween(300, 325);
+
+    [, $top, , $bottom] = $ink($write(Position::CENTER));
+    expect(($top + $bottom) / 2)->toBeBetween(295, 305);
+
+    [$left, , $right, $bottom] = $ink($write(Position::BOTTOM));
+    expect(($left + $right) / 2)->toBeBetween(145, 155)
+        ->and($bottom)->toBeBetween(275, 301);
+
+    // by default the first baseline is on y, with the capital letter above it
+    [, $top] = $ink($write(Position::TOP_LEFT));
+    expect($top)->toBeBetween(240, 250);
+})->with('drivers');
 
 it('can fit a text in a box', function ($driver, $file) {
     [$out, $expected] = prepare($this, 'fruit_with_text_fit', $driver);

@@ -19,6 +19,28 @@ enum Position: string
     case LEFT = 'left';
     case RIGHT = 'right';
 
+    /**
+     * The point of a text block placed on x, y when text is aligned at this position, as fractions of the block's width
+     * and height from its top-left corner. LEFT and RIGHT are the top corners. The lines of the block line up on the
+     * same fraction of its width.
+     *
+     * @return array{float, float}
+     */
+    public function textAnchor(): array
+    {
+        return match ($this) {
+            self::LEFT, self::TOP_LEFT => [0.0, 0.0],
+            self::TOP, self::TOP_MIDDLE => [0.5, 0.0],
+            self::RIGHT, self::TOP_RIGHT => [1.0, 0.0],
+            self::CENTER_LEFT => [0.0, 0.5],
+            self::CENTER, self::CENTER_MIDDLE => [0.5, 0.5],
+            self::CENTER_RIGHT => [1.0, 0.5],
+            self::BOTTOM_LEFT => [0.0, 1.0],
+            self::BOTTOM, self::BOTTOM_MIDDLE => [0.5, 1.0],
+            self::BOTTOM_RIGHT => [1.0, 1.0],
+        };
+    }
+
     public function toImagickGravity(): int
     {
         return match ($this) {

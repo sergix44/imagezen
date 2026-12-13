@@ -6,6 +6,7 @@ use RuntimeException;
 use SergiX44\ImageZen\Alteration;
 use SergiX44\ImageZen\Draws\Color;
 use SergiX44\ImageZen\Draws\Position;
+use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Draws\TrimFrom;
 use SergiX44\ImageZen\Drivers\Gd\GdAlteration;
 use SergiX44\ImageZen\Drivers\Gd\GdEditCore;
@@ -159,49 +160,27 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration, VipsAl
 
         [$size, $transparency, $color] = $this->getParams($image);
 
+        // a border of the base colour makes ImageMagick trim that colour
         $trimmed = clone $image->getCore();
-
-        // add border to trim specific color
         $trimmed->borderImage($driver->parseColor($color)->getPixel(), 1, 1);
 
-        // trim image, ImageMagick 7 matches colours √2 times farther apart than 6 for the same fuzz
+        // ImageMagick 7 matches colours √2 times farther apart than 6 for the same fuzz
         $fuzz = 65850 / 100 * $this->tolerance;
         $trimmed->trimImage($driver->isImageMagick7() ? $fuzz * M_SQRT1_2 : $fuzz);
 
-        // get coordinates of trim
-        $imagePage = $trimmed->getImagePage();
-        [$cropX, $cropY] = [$imagePage['x'] - 1, $imagePage['y'] - 1];
-        [$cropW, $cropH] = [$trimmed->getImageWidth(), $trimmed->getImageHeight()];
-
-        if (!in_array(Position::RIGHT, $this->borders, true)) {
-            $cropW += ($size->width - ($size->width - $cropX));
-        }
-
-        if (!in_array(Position::BOTTOM, $this->borders, true)) {
-            $cropH += ($size->height - ($size->height - $cropY));
-        }
-
-        if (!in_array(Position::LEFT, $this->borders, true)) {
-            $cropW += $cropX;
-            $cropX = 0;
-        }
-
-        if (!in_array(Position::TOP, $this->borders, true)) {
-            $cropH += $cropY;
-            $cropY = 0;
-        }
-
-        // add feather
-        $cropW = min($size->width, ($cropW + $this->feather * 2));
-        $cropH = min($size->height, ($cropH + $this->feather * 2));
-        $cropX = max(0, ($cropX - $this->feather));
-        $cropY = max(0, ($cropY - $this->feather));
-
-        // finally crop based on page
-        $image->getCore()->cropImage($cropW, $cropH, $cropX, $cropY);
-        $image->getCore()->setImagePage(0, 0, 0, 0);
-
+        // where the content is, without the border
+        $page = $trimmed->getImagePage();
+        $found = [$page['x'] - 1, $page['y'] - 1, $trimmed->getImageWidth(), $trimmed->getImageHeight()];
         $trimmed->destroy();
+
+        // nothing but background: ImageMagick leaves a pixel outside the image
+        if ($found[0] < 0) {
+            return null;
+        }
+
+        [$left, $top, $width, $height] = $this->keptArea($size, ...$found);
+        $image->getCore()->cropImage($width, $height, $left, $top);
+        $image->getCore()->setImagePage(0, 0, 0, 0);
 
         return null;
     }
@@ -257,17 +236,27 @@ class Trim extends Alteration implements GdAlteration, ImagickAlteration, VipsAl
             return null;
         }
 
-        $left = in_array(Position::LEFT, $this->borders, true) ? max(0, $found['left'] - $this->feather) : 0;
-        $top = in_array(Position::TOP, $this->borders, true) ? max(0, $found['top'] - $this->feather) : 0;
-        $right = in_array(Position::RIGHT, $this->borders, true)
-            ? min($size->width, $found['left'] + $found['width'] + $this->feather)
-            : $size->width;
-        $bottom = in_array(Position::BOTTOM, $this->borders, true)
-            ? min($size->height, $found['top'] + $found['height'] + $this->feather)
-            : $size->height;
-
-        $this->replaceCore($image, $core->crop($left, $top, $right - $left, $bottom - $top));
+        [$left, $top, $width, $height] = $this->keptArea($size, $found['left'], $found['top'], $found['width'], $found['height']);
+        $this->replaceCore($image, $core->crop($left, $top, $width, $height));
 
         return null;
+    }
+
+    /**
+     * The part of the image to keep around the content found at $left, $top: the sides to trim move to the content,
+     * plus the feather, the others stay at the edges of the image.
+     *
+     * @return array{int, int, int, int} Left, top, width and height
+     */
+    private function keptArea(Size $size, int $left, int $top, int $width, int $height): array
+    {
+        $trims = fn (Position $side) => in_array($side, $this->borders, true);
+
+        $keptLeft = $trims(Position::LEFT) ? max(0, $left - $this->feather) : 0;
+        $keptTop = $trims(Position::TOP) ? max(0, $top - $this->feather) : 0;
+        $keptRight = $trims(Position::RIGHT) ? min($size->width, $left + $width + $this->feather) : $size->width;
+        $keptBottom = $trims(Position::BOTTOM) ? min($size->height, $top + $height + $this->feather) : $size->height;
+
+        return [$keptLeft, $keptTop, $keptRight - $keptLeft, $keptBottom - $keptTop];
     }
 }
