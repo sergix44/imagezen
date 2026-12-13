@@ -205,6 +205,78 @@ it('can crop an image', function ($driver, $file) {
     unlink($out);
 })->with('drivers', 'baboon');
 
+it('can distort an image on top of another', function ($driver, $file, $file2) {
+    [$out, $expected] = prepare($this, 'fruit_with_baboon_distorted', $driver);
+
+    Image::make($file, $driver)
+        ->distort(Image::make($file2, $driver), new Point(180, 90), new Point(470, 60), new Point(500, 400), new Point(150, 380))
+        ->save($out, quality: 100);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected);
+    unlink($out);
+})->with('drivers', 'fruit', 'baboon');
+
+it('can distort an image on a transparent canvas', function ($driver, $file) {
+    [$out, $expected] = prepare($this, 'baboon_distorted', $driver);
+
+    Image::canvas(200, 200, backend: $driver)
+        ->distort(Image::make($file, $driver), new Point(30, 10), new Point(190, 40), new Point(170, 190), new Point(10, 150))
+        ->save($out, quality: 100);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected);
+    unlink($out);
+})->with('drivers', 'baboon');
+
+it('distorts only inside the corners, clipped to the image', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $red = Image::canvas(10, 10, Color::rgb(255, 0, 0), $driver);
+
+    $inside = Image::canvas(100, 100, Color::white(), $driver)
+        ->distort($red, new Point(20, 20), new Point(80, 30), new Point(70, 80), new Point(30, 70));
+
+    expect($inside->pickColor(50, 50)->toHex())->toBe('#ff0000')
+        ->and($inside->pickColor(5, 5)->toHex())->toBe('#ffffff')
+        ->and($inside->pickColor(90, 50)->toHex())->toBe('#ffffff')
+        ->and($inside->pickColor(50, 95)->toHex())->toBe('#ffffff');
+
+    $covering = Image::canvas(50, 50, Color::white(), $driver)
+        ->distort($red, new Point(-10, -10), new Point(60, -10), new Point(60, 60), new Point(-10, 60));
+
+    expect($covering->pickColor(0, 0)->toHex())->toBe('#ff0000')
+        ->and($covering->pickColor(49, 49)->toHex())->toBe('#ff0000');
+
+    $outside = Image::canvas(50, 50, Color::white(), $driver)
+        ->distort($red, new Point(60, 60), new Point(90, 60), new Point(90, 90), new Point(60, 90));
+
+    expect($outside->pickColor(49, 49)->toHex())->toBe('#ffffff');
+
+    // the horizon of this perspective crosses the centre of pixel (12, 11), just outside the right edge
+    $horizon = Image::canvas(20, 20, Color::white(), $driver)
+        ->distort($red, new Point(0, 8), new Point(14, 8), new Point(12, 12), new Point(9, 17));
+
+    // at most a light antialiased edge, not a pixel of the source
+    expect($horizon->pickColor(12, 11)->green)->toBeGreaterThan(150);
+})->with('drivers');
+
+it('rejects distort corners that do not form a convex shape', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make($file, $driver);
+    $source = Image::make($file, $driver);
+
+    // bottom corners swapped: the edges cross
+    expect(fn () => $image->distort($source, new Point(0, 0), new Point(10, 0), new Point(0, 10), new Point(10, 10)))
+        ->toThrow(InvalidArgumentException::class, 'The corners must form a convex shape')
+        // three corners in a line
+        ->and(fn () => $image->distort($source, new Point(0, 0), new Point(5, 0), new Point(10, 0), new Point(0, 10)))
+        ->toThrow(InvalidArgumentException::class, 'The corners must form a convex shape');
+})->with('drivers', 'tile');
+
 it('can fill a canvas with a color', function ($driver) {
     [$out, $expected] = prepare($this, 'canvas_color_fill', $driver);
 

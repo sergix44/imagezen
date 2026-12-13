@@ -55,7 +55,8 @@ Image::make('photo.jpg')       // GD
 - `basePath()`, and so `exif()` and `iptc()`, keep reading the original file. `mime()` reports `image/png` from then
   on.
 
-Methods that combine two images, `insert()`, `mask()` and `fill()` with an image, need both on the same backend.
+Methods that combine two images, `insert()`, `distort()`, `mask()` and `fill()` with an image, need both on the same
+backend.
 Switch the other image first:
 
 ```php

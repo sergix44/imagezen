@@ -8,6 +8,7 @@ use SergiX44\ImageZen\Draws\Flip;
 use SergiX44\ImageZen\Draws\Position;
 use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Draws\TrimFrom;
+use SergiX44\ImageZen\Shapes\Point;
 
 trait DefaultAlterations
 {
@@ -24,6 +25,7 @@ trait DefaultAlterations
             Getters\GetWidth::class,
             Getters\GetHeight::class,
             Alterations\Crop::class,
+            Alterations\Distort::class,
             Getters\GetExif::class,
             Getters\GetFilesize::class,
             Alterations\Fill::class,
@@ -170,6 +172,23 @@ trait DefaultAlterations
     public function crop(int $width, int $height, ?int $x = null, ?int $y = null): Image
     {
         $this->alterate(__FUNCTION__, $width, $height, $x, $y);
+
+        return $this;
+    }
+
+    /**
+     * Draw another image on top of the current image, stretched in perspective so its corners land on the given points.
+     *
+     * @param Image $image The image to draw
+     * @param Point $topLeft Where the top-left corner of the image goes
+     * @param Point $topRight Where the top-right corner of the image goes
+     * @param Point $bottomRight Where the bottom-right corner of the image goes
+     * @param Point $bottomLeft Where the bottom-left corner of the image goes
+     * @return Image
+     */
+    public function distort(Image $image, Point $topLeft, Point $topRight, Point $bottomRight, Point $bottomLeft): Image
+    {
+        $this->alterate(__FUNCTION__, $image, $topLeft, $topRight, $bottomRight, $bottomLeft);
 
         return $this;
     }
