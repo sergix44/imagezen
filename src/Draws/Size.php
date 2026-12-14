@@ -306,8 +306,8 @@ class Size
 
             case Position::CENTER:
             case Position::CENTER_MIDDLE:
-                $x = ((int)$this->width / 2) + $offsetX;
-                $y = ((int)$this->height / 2) + $offsetY;
+                $x = (int)($this->width / 2) + $offsetX;
+                $y = (int)($this->height / 2) + $offsetY;
 
                 break;
 
