@@ -5,7 +5,7 @@ _modified_: true
 # `make()`
 
 ```php
-Image::make(GdImage|Imagick|Jcupitt\Vips\Image|string $image, [SergiX44\ImageZen\Backend $driver = SergiX44\ImageZen\Backend::GD]): SergiX44\ImageZen\Image
+Image::make(GdImage|Imagick|Jcupitt\Vips\Image|string $image, [SergiX44\ImageZen\Backend $backend = SergiX44\ImageZen\Backend::GD]): SergiX44\ImageZen\Image
 ```
 
 Initialize a new Image instance from a file path, a URL, a data URI, image bytes or a native image object.
@@ -15,7 +15,7 @@ For a native object the backend is picked from its class. See [Loading and savin
 ## Parameters
 
 - `GdImage|Imagick|Jcupitt\Vips\Image|string $image`: A file path, a URL, a data URI, image bytes, or a native image.
-- `SergiX44\ImageZen\Backend $driver`: The backend to use, default is GD.
+- `SergiX44\ImageZen\Backend $backend`: The backend to use, default is GD.
 
 
 ## Returns
@@ -27,13 +27,13 @@ Instance of `SergiX44\ImageZen\Image`.
 ```php
 use SergiX44\ImageZen\Image;
 
-// with default driver
+// with the default backend
 $image = Image::make('path/to/image.jpg');
 
-// with Imagick driver
+// with the Imagick backend
 $image = Image::make('path/to/image.jpg', \SergiX44\ImageZen\Backend::IMAGICK);
 
-// with libvips driver
+// with the libvips backend
 $image = Image::make('path/to/image.jpg', \SergiX44\ImageZen\Backend::VIPS);
 
 // from a URL

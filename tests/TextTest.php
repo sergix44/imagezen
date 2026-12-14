@@ -188,10 +188,10 @@ dataset('aliases', [
 
 // text()
 
-it('keeps a text in place whatever its decorations', function ($driver, Position $align, int $angle, bool $stroke, bool $shadow, bool $background) {
-    prepare($this, '_', $driver);
+it('keeps a text in place whatever its decorations', function ($backend, Position $align, int $angle, bool $stroke, bool $shadow, bool $background) {
+    prepare($this, '_', $backend);
 
-    $write = fn (Closure $style) => Image::canvas(320, 320, backend: $driver)
+    $write = fn (Closure $style) => Image::canvas(320, 320, backend: $backend)
         ->text("Hag\nqW", 160, 160, fn (Text $text) => $style($text->size(TEXT_SIZE)->align($align)->angle($angle)));
 
     $plain = textInk($write(fn (Text $text) => $text->color(Color::rgb(255, 0, 0))));
@@ -203,21 +203,21 @@ it('keeps a text in place whatever its decorations', function ($driver, Position
     // the background may cover the whole line height, around the letters
     $margin = ($stroke ? TEXT_STROKE : 0) + ($shadow ? TEXT_SHADOW : 0) + ($background ? (int) (TEXT_SIZE * 0.5) : 0) + 3;
     textExpectInside($decorated, textGrow($plain, $margin), 'the decorated text around the plain one');
-})->with('drivers', 'alignments', [0, 30], 'decorations');
+})->with('backends', 'alignments', [0, 30], 'decorations');
 
-it('draws every decoration of a text in its colour', function ($driver, int $angle, bool $stroke, bool $shadow, bool $background) {
-    prepare($this, '_', $driver);
+it('draws every decoration of a text in its colour', function ($backend, int $angle, bool $stroke, bool $shadow, bool $background) {
+    prepare($this, '_', $backend);
 
-    $image = Image::canvas(240, 240, Color::white(), $driver)
+    $image = Image::canvas(240, 240, Color::white(), $backend)
         ->text('Hello', 120, 120, fn (Text $text) => textDecorate($text->size(TEXT_SIZE)->align(Position::CENTER)->angle($angle), $stroke, $shadow, $background));
 
     textExpectLayers($image, $stroke, $shadow, $background);
-})->with('drivers', 'angles', 'decorations');
+})->with('backends', 'angles', 'decorations');
 
-it('draws the shadow of a text under its stroke, and the background under the shadow', function ($driver, int $angle) {
-    prepare($this, '_', $driver);
+it('draws the shadow of a text under its stroke, and the background under the shadow', function ($backend, int $angle) {
+    prepare($this, '_', $backend);
 
-    $write = fn (int $shadow, bool $background) => Image::canvas(500, 500, Color::white(), $driver)
+    $write = fn (int $shadow, bool $background) => Image::canvas(500, 500, Color::white(), $backend)
         ->text('Hello', 250, 250, function (Text $text) use ($angle, $shadow, $background) {
             $text->size(TEXT_SIZE)->align(Position::CENTER)->angle($angle)
                 ->color(Color::rgb(255, 0, 0))
@@ -232,23 +232,23 @@ it('draws the shadow of a text under its stroke, and the background under the sh
     expect(textCountColor($write(1, false), Color::rgb(0, 255, 0), 30))->toBeLessThanOrEqual(5)
         // a shadow farther away peeks out of the stroke, on top of the background
         ->and(textCountColor($write(TEXT_SHADOW + 3, true), Color::rgb(0, 255, 0), 30))->toBeGreaterThan(30);
-})->with('drivers', [0, 30]);
+})->with('backends', [0, 30]);
 
-it('places the center of a text on x, y at any angle', function ($driver, int $angle) {
-    prepare($this, '_', $driver);
+it('places the center of a text on x, y at any angle', function ($backend, int $angle) {
+    prepare($this, '_', $backend);
 
-    [$left, $top, $right, $bottom] = textInk(Image::canvas(500, 500, backend: $driver)
+    [$left, $top, $right, $bottom] = textInk(Image::canvas(500, 500, backend: $backend)
         ->text("Hello World\nsecond line", 250, 250, fn (Text $text) => $text->size(TEXT_SIZE)->align(Position::CENTER)->angle($angle)));
 
     // the ink is the block without the space above the capitals and below the last baseline
     expect(($left + $right) / 2)->toBeBetween(250 - TEXT_SIZE * 0.25, 250 + TEXT_SIZE * 0.25)
         ->and(($top + $bottom) / 2)->toBeBetween(250 - TEXT_SIZE * 0.25, 250 + TEXT_SIZE * 0.25);
-})->with('drivers', 'angles');
+})->with('backends', 'angles');
 
-it('turns a text with its angle', function ($driver, Position $align) {
-    prepare($this, '_', $driver);
+it('turns a text with its angle', function ($backend, Position $align) {
+    prepare($this, '_', $backend);
 
-    $ink = fn (int $angle) => textInk(Image::canvas(600, 600, backend: $driver)
+    $ink = fn (int $angle) => textInk(Image::canvas(600, 600, backend: $backend)
         ->text('Hello World', 300, 300, fn (Text $text) => $text->size(TEXT_SIZE)->align($align)->angle($angle)));
     $size = fn (array $box) => [$box[2] - $box[0], $box[3] - $box[1]];
 
@@ -266,12 +266,12 @@ it('turns a text with its angle', function ($driver, Position $align) {
     [$turnedWidth, $turnedHeight] = $size($ink(180));
     expect($turnedWidth)->toBeBetween($width - 4, $width + 4)
         ->and($turnedHeight)->toBeBetween($height - 4, $height + 4);
-})->with('drivers', 'alignments');
+})->with('backends', 'alignments');
 
-it('places the point of a text named by its alignment on x, y', function ($driver, Position $align) {
-    prepare($this, '_', $driver);
+it('places the point of a text named by its alignment on x, y', function ($backend, Position $align) {
+    prepare($this, '_', $backend);
 
-    [$left, $top, $right, $bottom] = textInk(Image::canvas(500, 500, backend: $driver)
+    [$left, $top, $right, $bottom] = textInk(Image::canvas(500, 500, backend: $backend)
         ->text("Hag\nHag", 250, 250, fn (Text $text) => $text->size(TEXT_SIZE)->align($align)));
     [$fractionX, $fractionY] = $align->textAnchor();
 
@@ -286,25 +286,25 @@ it('places the point of a text named by its alignment on x, y', function ($drive
     // the ink lacks the side bearings, and the space above the capitals and below the descenders
     expect($left + ($right - $left) * $fractionX)->toBeBetween(250 - 6, 250 + 6)
         ->and($top + ($bottom - $top) * $fractionY)->toBeBetween(250 - TEXT_SIZE * 0.3, 250 + TEXT_SIZE * 0.3);
-})->with('drivers', 'alignments');
+})->with('backends', 'alignments');
 
-it('draws the alias of an alignment as the alignment itself', function ($driver, Position $alias, Position $align) {
-    prepare($this, '_', $driver);
+it('draws the alias of an alignment as the alignment itself', function ($backend, Position $alias, Position $align) {
+    prepare($this, '_', $backend);
 
-    $text = fn (Position $position) => textInk(Image::canvas(400, 300, backend: $driver)
+    $text = fn (Position $position) => textInk(Image::canvas(400, 300, backend: $backend)
         ->text("Hello\nWorld", 200, 150, fn (Text $text) => $text->size(TEXT_SIZE)->align($position)));
-    $fit = fn (Position $position) => textInk(Image::canvas(400, 300, backend: $driver)
+    $fit = fn (Position $position) => textInk(Image::canvas(400, 300, backend: $backend)
         ->fitText("Hello\nWorld", new Size(300, 200, new Point(50, 50)), fn (Text $text) => $text->size(TEXT_SIZE)->align($position)));
 
     expect($text($alias))->toBe($text($align))
         ->and($fit($alias))->toBe($fit($align));
-})->with('drivers', 'aliases');
+})->with('backends', 'aliases');
 
-it('grows a text with its size', function ($driver, int $angle) {
-    prepare($this, '_', $driver);
+it('grows a text with its size', function ($backend, int $angle) {
+    prepare($this, '_', $backend);
 
-    $heights = array_map(function (int $size) use ($driver, $angle) {
-        [, $top, , $bottom] = textInk(Image::canvas(600, 600, backend: $driver)
+    $heights = array_map(function (int $size) use ($backend, $angle) {
+        [, $top, , $bottom] = textInk(Image::canvas(600, 600, backend: $backend)
             ->text('Hag', 300, 300, fn (Text $text) => $text->size($size)->align(Position::CENTER)->angle($angle)));
 
         return $bottom - $top;
@@ -315,13 +315,13 @@ it('grows a text with its size', function ($driver, int $angle) {
         ->and($heights[3])->toBeGreaterThan($heights[2])
         // twice the size, twice the height
         ->and($heights[3] / $heights[2])->toBeBetween(1.8, 2.2);
-})->with('drivers', [0, 30]);
+})->with('backends', [0, 30]);
 
-it('spaces the lines of a text with its interline', function ($driver, Position $align) {
-    prepare($this, '_', $driver);
+it('spaces the lines of a text with its interline', function ($backend, Position $align) {
+    prepare($this, '_', $backend);
 
-    $height = function (float $interline) use ($driver, $align) {
-        [, $top, , $bottom] = textInk(Image::canvas(400, 600, backend: $driver)
+    $height = function (float $interline) use ($backend, $align) {
+        [, $top, , $bottom] = textInk(Image::canvas(400, 600, backend: $backend)
             ->text("H\nH\nH", 200, 300, fn (Text $text) => $text->size(TEXT_SIZE)->align($align)->interline($interline)));
 
         return $bottom - $top;
@@ -331,7 +331,7 @@ it('spaces the lines of a text with its interline', function ($driver, Position 
 
     // two more gaps, each a font size wider
     expect($wide - $single)->toBeBetween(1.5 * TEXT_SIZE, 2.5 * TEXT_SIZE);
-})->with('drivers', [Position::TOP_LEFT, Position::CENTER, Position::BOTTOM_RIGHT]);
+})->with('backends', [Position::TOP_LEFT, Position::CENTER, Position::BOTTOM_RIGHT]);
 
 it('draws a text with every internal GD font and alignment', function (int $font, Position $align) {
     prepare($this, '_', SergiX44\ImageZen\Backend::GD);
@@ -346,22 +346,22 @@ it('draws a text with every internal GD font and alignment', function (int $font
         ->and($top + ($bottom - $top) * $fractionY)->toBeBetween(150 - 8, 150 + 8);
 })->with([1, 2, 3, 4, 5], 'alignments');
 
-it('writes nothing for an empty text', function ($driver, string $empty) {
-    prepare($this, '_', $driver);
+it('writes nothing for an empty text', function ($backend, string $empty) {
+    prepare($this, '_', $backend);
 
     $style = fn (Text $text) => $text->size(TEXT_SIZE)->stroke(2)->align(Position::CENTER);
 
-    expect(textInk(Image::canvas(200, 200, backend: $driver)->text($empty, 100, 100, $style)))->toBeNull()
-        ->and(textInk(Image::canvas(200, 200, backend: $driver)->fitText($empty, new Size(150, 150, new Point(25, 25)), $style)))->toBeNull();
-})->with('drivers', ['empty' => [''], 'spaces' => ['   ']]);
+    expect(textInk(Image::canvas(200, 200, backend: $backend)->text($empty, 100, 100, $style)))->toBeNull()
+        ->and(textInk(Image::canvas(200, 200, backend: $backend)->fitText($empty, new Size(150, 150, new Point(25, 25)), $style)))->toBeNull();
+})->with('backends', ['empty' => [''], 'spaces' => ['   ']]);
 
 // fitText()
 
-it('aligns a text that fits a box, and every line in it', function ($driver, Position $align, bool $wrap) {
-    prepare($this, '_', $driver);
+it('aligns a text that fits a box, and every line in it', function ($backend, Position $align, bool $wrap) {
+    prepare($this, '_', $backend);
 
     $box = [50, 50, 350, 250];
-    $image = Image::canvas(400, 300, backend: $driver)
+    $image = Image::canvas(400, 300, backend: $backend)
         ->fitText("Hello World\nfoo", new Size(300, 200, new Point(50, 50)), fn (Text $text) => $text->size(12)->align($align)->wrap($wrap)->fit(max: TEXT_SIZE));
 
     $ink = textInk($image);
@@ -373,12 +373,12 @@ it('aligns a text that fits a box, and every line in it', function ($driver, Pos
     // the side bearings, and the leading of the lines above the capitals and below the descenders
     expect($left + ($right - $left) * $fractionX)->toBeBetween(50 + 300 * $fractionX - 6, 50 + 300 * $fractionX + 6)
         ->and($top + ($bottom - $top) * $fractionY)->toBeBetween(50 + 200 * $fractionY - TEXT_SIZE * 0.4, 50 + 200 * $fractionY + TEXT_SIZE * 0.4);
-})->with('drivers', 'alignments', ['wrap' => [true], 'no wrap' => [false]]);
+})->with('backends', 'alignments', ['wrap' => [true], 'no wrap' => [false]]);
 
-it('keeps a text that fits a box in place whatever its decorations', function ($driver, Position $align, int $angle, bool $stroke, bool $shadow, bool $background) {
-    prepare($this, '_', $driver);
+it('keeps a text that fits a box in place whatever its decorations', function ($backend, Position $align, int $angle, bool $stroke, bool $shadow, bool $background) {
+    prepare($this, '_', $backend);
 
-    $write = fn (Closure $style) => Image::canvas(500, 400, backend: $driver)
+    $write = fn (Closure $style) => Image::canvas(500, 400, backend: $backend)
         ->fitText("Hag qW and more words\nthat wrap", new Size(300, 200, new Point(100, 100)), fn (Text $text) => $style(
             $text->size(TEXT_SIZE)->fit(min: TEXT_SIZE, max: TEXT_SIZE)->wrap()->align($align)->angle($angle)
         ));
@@ -391,12 +391,12 @@ it('keeps a text that fits a box in place whatever its decorations', function ($
     // the background covers the whole line, a quarter of the font size above the capitals
     $margin = ($stroke ? TEXT_STROKE : 0) + ($shadow ? TEXT_SHADOW : 0) + ($background ? (int) (TEXT_SIZE * 0.5) : 0) + 3;
     textExpectInside($decorated, textGrow($plain, $margin), 'the decorated text around the plain one');
-})->with('drivers', [Position::TOP_LEFT, Position::CENTER, Position::BOTTOM_RIGHT], [0, 30], 'decorations');
+})->with('backends', [Position::TOP_LEFT, Position::CENTER, Position::BOTTOM_RIGHT], [0, 30], 'decorations');
 
-it('draws every decoration of a text that fits a box in its colour', function ($driver, int $angle, bool $stroke, bool $shadow, bool $background) {
-    prepare($this, '_', $driver);
+it('draws every decoration of a text that fits a box in its colour', function ($backend, int $angle, bool $stroke, bool $shadow, bool $background) {
+    prepare($this, '_', $backend);
 
-    $image = Image::canvas(400, 400, Color::white(), $driver)
+    $image = Image::canvas(400, 400, Color::white(), $backend)
         ->fitText('Hello World', new Size(250, 100, new Point(75, 150)), fn (Text $text) => textDecorate(
             $text->size(TEXT_SIZE)->fit(min: TEXT_SIZE, max: TEXT_SIZE)->align(Position::CENTER)->angle($angle),
             $stroke,
@@ -405,12 +405,12 @@ it('draws every decoration of a text that fits a box in its colour', function ($
         ));
 
     textExpectLayers($image, $stroke, $shadow, $background);
-})->with('drivers', 'angles', 'decorations');
+})->with('backends', 'angles', 'decorations');
 
-it('draws the shadow of a text that fits a box under the stroke of every line', function ($driver, int $angle) {
-    prepare($this, '_', $driver);
+it('draws the shadow of a text that fits a box under the stroke of every line', function ($backend, int $angle) {
+    prepare($this, '_', $backend);
 
-    $image = Image::canvas(500, 400, Color::white(), $driver)
+    $image = Image::canvas(500, 400, Color::white(), $backend)
         ->fitText("Hello\nWorld", new Size(300, 200, new Point(100, 100)), fn (Text $text) => $text->size(TEXT_SIZE)
             ->fit(min: TEXT_SIZE, max: TEXT_SIZE)
             ->interline(0.8) // the lines touch: the shadow of the first one is under the stroke of the second
@@ -421,12 +421,12 @@ it('draws the shadow of a text that fits a box under the stroke of every line', 
             ->shadow(1, 1, Color::rgb(0, 255, 0)));
 
     expect(textCountColor($image, Color::rgb(0, 255, 0), 30))->toBeLessThanOrEqual(5);
-})->with('drivers', [0, 30]);
+})->with('backends', [0, 30]);
 
-it('turns every line of a text that fits a box around the start of its baseline', function ($driver, int $angle) {
-    prepare($this, '_', $driver);
+it('turns every line of a text that fits a box around the start of its baseline', function ($backend, int $angle) {
+    prepare($this, '_', $backend);
 
-    $ink = fn (int $angle) => textInk(Image::canvas(700, 600, backend: $driver)
+    $ink = fn (int $angle) => textInk(Image::canvas(700, 600, backend: $backend)
         ->fitText('Hello World', new Size(300, 100, new Point(300, 250)), fn (Text $text) => $text->size(TEXT_SIZE)
             ->fit(min: TEXT_SIZE, max: TEXT_SIZE)
             ->baselinePosition(0.5)
@@ -447,13 +447,13 @@ it('turns every line of a text that fits a box around the start of its baseline'
         ->and(max($left, $right))->toBeGreaterThanOrEqual((int) max($startX, $endX) - 6)
         ->and($top)->toBeLessThanOrEqual((int) min($startY, $endY) + 6)
         ->and($bottom)->toBeGreaterThanOrEqual((int) max($startY, $endY) - 6);
-})->with('drivers', [30, 90, -45, 180]);
+})->with('backends', [30, 90, -45, 180]);
 
-it('moves the lines of a text that fits a box with the baseline position', function ($driver) {
-    prepare($this, '_', $driver);
+it('moves the lines of a text that fits a box with the baseline position', function ($backend) {
+    prepare($this, '_', $backend);
 
-    $top = function (float $position) use ($driver) {
-        [, $top] = textInk(Image::canvas(400, 300, backend: $driver)
+    $top = function (float $position) use ($backend) {
+        [, $top] = textInk(Image::canvas(400, 300, backend: $backend)
             ->fitText('Hello', new Size(300, 200, new Point(50, 50)), fn (Text $text) => $text->size(TEXT_SIZE)
                 ->fit(min: TEXT_SIZE, max: TEXT_SIZE)
                 ->baselinePosition($position)));
@@ -465,13 +465,13 @@ it('moves the lines of a text that fits a box with the baseline position', funct
     $lineHeight = 1.25 * TEXT_SIZE;
     expect($top(0.0) - $top(0.2))->toBeBetween(0.2 * $lineHeight - 2, 0.2 * $lineHeight + 2)
         ->and($top(0.0) - $top(0.5))->toBeBetween(0.5 * $lineHeight - 2, 0.5 * $lineHeight + 2);
-})->with('drivers');
+})->with('backends');
 
-it('spaces the lines of a text that fits a box with its interline', function ($driver, Position $align) {
-    prepare($this, '_', $driver);
+it('spaces the lines of a text that fits a box with its interline', function ($backend, Position $align) {
+    prepare($this, '_', $backend);
 
-    $height = function (?float $interline) use ($driver, $align) {
-        [, $top, , $bottom] = textInk(Image::canvas(400, 500, backend: $driver)
+    $height = function (?float $interline) use ($backend, $align) {
+        [, $top, , $bottom] = textInk(Image::canvas(400, 500, backend: $backend)
             ->fitText("H\nH\nH", new Size(300, 400, new Point(50, 50)), function (Text $text) use ($align, $interline) {
                 $text->size(TEXT_SIZE)->fit(min: TEXT_SIZE, max: TEXT_SIZE)->align($align);
                 if ($interline !== null) {
@@ -486,12 +486,12 @@ it('spaces the lines of a text that fits a box with its interline', function ($d
     expect($height(2.0) - $height(1.0))->toBeBetween(2 * TEXT_SIZE - 3, 2 * TEXT_SIZE + 3)
         // 1.25 by default, as gd-text
         ->and($height(null) - $height(1.0))->toBeBetween(0.5 * TEXT_SIZE - 3, 0.5 * TEXT_SIZE + 3);
-})->with('drivers', [Position::TOP_LEFT, Position::CENTER, Position::BOTTOM_RIGHT]);
+})->with('backends', [Position::TOP_LEFT, Position::CENTER, Position::BOTTOM_RIGHT]);
 
-it('wraps a text that fits a box between words and on every kind of newline', function ($driver) {
-    prepare($this, '_', $driver);
+it('wraps a text that fits a box between words and on every kind of newline', function ($backend) {
+    prepare($this, '_', $backend);
 
-    $ink = fn (string $value, bool $wrap) => textInk(Image::canvas(800, 500, backend: $driver)
+    $ink = fn (string $value, bool $wrap) => textInk(Image::canvas(800, 500, backend: $backend)
         ->fitText($value, new Size(300, 400, new Point(50, 50)), fn (Text $text) => $text->size(TEXT_SIZE)
             ->fit(min: TEXT_SIZE, max: TEXT_SIZE)
             ->wrap($wrap)));
@@ -510,13 +510,13 @@ it('wraps a text that fits a box between words and on every kind of newline', fu
         ->and($straight[2])->toBeGreaterThan(400)
         ->and($lines($straight))->toBe(1)
         ->and($lines($ink("L\nL\r\nL\rL", false)))->toBe(4);
-})->with('drivers');
+})->with('backends');
 
-it('picks the size of a text that fits a box between the min and the max, in steps', function ($driver) {
-    prepare($this, '_', $driver);
+it('picks the size of a text that fits a box between the min and the max, in steps', function ($backend) {
+    prepare($this, '_', $backend);
 
     $box = new Size(300, 100, new Point(50, 50));
-    $ink = fn (Closure $style) => textInk(Image::canvas(400, 300, backend: $driver)
+    $ink = fn (Closure $style) => textInk(Image::canvas(400, 300, backend: $backend)
         ->fitText('Hello', $box, fn (Text $text) => $style($text)));
     $atSize = fn (int $size) => $ink(fn (Text $text) => $text->size($size)->fit(min: $size, max: $size));
 
@@ -537,7 +537,7 @@ it('picks the size of a text that fits a box between the min and the max, in ste
     $size = array_values($sizes)[0];
     $next = $atSize($size + 7);
     expect(1.25 * ($size + 7) > 100 || $next[2] - $next[0] > 300)->toBeTrue();
-})->with('drivers');
+})->with('backends');
 
 it('draws a text that fits a box with an internal GD font', function (int $font, Position $align) {
     prepare($this, '_', SergiX44\ImageZen\Backend::GD);
@@ -582,11 +582,11 @@ dataset('fit text features', [
     'baseline position' => ['baseline_position', fn (Text $text) => $text->baselinePosition(0.5)],
 ]);
 
-it('matches the snapshot of every text feature', function ($driver, string $feature, Closure $style) {
-    [$out, $expected] = prepare($this, "text_feature_$feature", $driver);
+it('matches the snapshot of every text feature', function ($backend, string $feature, Closure $style) {
+    [$out, $expected] = prepare($this, "text_feature_$feature", $backend);
 
     // the default size is 12: a larger one shows the features better, except the size itself
-    Image::canvas(300, 200, Color::white(), $driver)
+    Image::canvas(300, 200, Color::white(), $backend)
         ->text("Hello\nWorld", 100, 80, fn (Text $text) => $style($text->size(24)))
         ->save($out);
 
@@ -594,13 +594,13 @@ it('matches the snapshot of every text feature', function ($driver, string $feat
         ->toBeFile()
         ->imageSimilarTo($expected);
     unlink($out);
-})->with('drivers', 'text features');
+})->with('backends', 'text features');
 
-it('matches the snapshot of every feature of a text that fits a box', function ($driver, string $feature, Closure $style, string $content = "Hello World\nnew line") {
-    [$out, $expected] = prepare($this, "fit_text_feature_$feature", $driver);
+it('matches the snapshot of every feature of a text that fits a box', function ($backend, string $feature, Closure $style, string $content = "Hello World\nnew line") {
+    [$out, $expected] = prepare($this, "fit_text_feature_$feature", $backend);
 
     // the text fits the box at the size it starts from, unless a feature changes that
-    Image::canvas(300, 200, Color::white(), $driver)
+    Image::canvas(300, 200, Color::white(), $backend)
         ->rectangle(40, 40, 260, 160, fn ($rectangle) => $rectangle->border(1, Color::fuchsia()))
         ->fitText($content, new Size(220, 120, new Point(40, 40)), fn (Text $text) => $style($text->size(24)))
         ->save($out);
@@ -609,13 +609,13 @@ it('matches the snapshot of every feature of a text that fits a box', function (
         ->toBeFile()
         ->imageSimilarTo($expected);
     unlink($out);
-})->with('drivers', 'fit text features');
+})->with('backends', 'fit text features');
 
 it('matches the snapshot of a text with an internal GD font', function (bool $fit) {
-    $driver = SergiX44\ImageZen\Backend::GD;
-    [$out, $expected] = prepare($this, $fit ? 'fit_text_feature_gd_font' : 'text_feature_gd_font', $driver);
+    $backend = SergiX44\ImageZen\Backend::GD;
+    [$out, $expected] = prepare($this, $fit ? 'fit_text_feature_gd_font' : 'text_feature_gd_font', $backend);
 
-    $image = Image::canvas(300, 200, Color::white(), $driver);
+    $image = Image::canvas(300, 200, Color::white(), $backend);
     $style = fn (Text $text) => $text->font('5');
     $fit
         ? $image->rectangle(40, 40, 260, 160, fn ($rectangle) => $rectangle->border(1, Color::fuchsia()))
@@ -631,10 +631,10 @@ it('matches the snapshot of a text with an internal GD font', function (bool $fi
 })->with(['text' => [false], 'fitText' => [true]]);
 
 it('matches the snapshot of a text with kerning, in ImageMagick', function (bool $fit) {
-    $driver = SergiX44\ImageZen\Backend::IMAGICK;
-    [$out, $expected] = prepare($this, $fit ? 'fit_text_feature_kerning' : 'text_feature_kerning', $driver);
+    $backend = SergiX44\ImageZen\Backend::IMAGICK;
+    [$out, $expected] = prepare($this, $fit ? 'fit_text_feature_kerning' : 'text_feature_kerning', $backend);
 
-    $image = Image::canvas(300, 200, Color::white(), $driver);
+    $image = Image::canvas(300, 200, Color::white(), $backend);
     $style = fn (SergiX44\ImageZen\Drivers\Imagick\ImagickText $text) => $text->size(24)->kerning(4);
     $fit
         ? $image->rectangle(40, 40, 260, 160, fn ($rectangle) => $rectangle->border(1, Color::fuchsia()))

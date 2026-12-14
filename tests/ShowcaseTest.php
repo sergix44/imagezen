@@ -36,39 +36,39 @@ const SHOWCASE_HEADER = 110;
  */
 function showcaseFeatures(): array
 {
-    $fruit = fn (Backend $driver) => Image::make(__DIR__ . '/Images/fruit_tray.gif', $driver)->fit(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT);
-    $baboon = fn (Backend $driver) => Image::make(__DIR__ . '/Images/baboon.png', $driver);
-    $blank = fn (Backend $driver) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $driver);
+    $fruit = fn (Backend $backend) => Image::make(__DIR__ . '/Images/fruit_tray.gif', $backend)->fit(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT);
+    $baboon = fn (Backend $backend) => Image::make(__DIR__ . '/Images/baboon.png', $backend);
+    $blank = fn (Backend $backend) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $backend);
 
     return [
         ['make()', 'Load an image from a file, a URL, a string or a stream', $fruit],
-        ['resize(120, 90)', 'Scale to a width and a height', fn ($d) => $fruit($d)->resize(120, 90)],
-        ['crop(110, 90, 50, 30)', 'Cut a rectangle out of the image', fn ($d) => $fruit($d)->crop(110, 90, 50, 30)],
-        ['fit(110, 150)', 'Crop and resize to fill a size', fn ($d) => $baboon($d)->fit(110, 150)],
-        ['widen(90)', 'Resize to a width, keeping the ratio', fn ($d) => $fruit($d)->widen(90)],
-        ['resizeCanvas(20, 20, relative)', 'Grow the canvas around the image', fn ($d) => $fruit($d)->resize(160, 110)->resizeCanvas(30, 30, Position::CENTER, true, Color::from('#e0457b'))],
-        ['rotate(30)', 'Turn counter-clockwise, filling the corners', fn ($d) => $baboon($d)->resize(110, 110)->rotate(30, Color::from('#f4f1ea'))],
-        ['flip(HORIZONTAL)', 'Mirror left to right', fn ($d) => $baboon($d)->resize(150, 150)->flip(Flip::HORIZONTAL)],
-        ['flip(VERTICAL)', 'Mirror top to bottom', fn ($d) => $fruit($d)->flip(Flip::VERTICAL)],
-        ['orientate()', 'Turn upright as the Exif orientation says', fn ($d) => Image::make(__DIR__ . '/Images/orientation.jpg', $d)->orientate()->resize(null, 140, fn ($c) => $c->aspectRatio())],
-        ['trim()', 'Cut away the border of the same color', fn ($d) => $fruit($d)->resize(150, 110)->resizeCanvas(40, 30, Position::CENTER, true, Color::from('#2b6cb0'))->trim(SergiX44\ImageZen\Draws\TrimFrom::TOP_LEFT)],
-        ['brightness(40)', 'Lighten or darken', fn ($d) => $fruit($d)->brightness(40)],
-        ['contrast(60)', 'Raise or lower the contrast', fn ($d) => $fruit($d)->contrast(60)],
-        ['gamma(1.8)', 'Correct the gamma', fn ($d) => $fruit($d)->gamma(1.8)],
-        ['colorize(40, 0, -30)', 'Shift the red, green and blue', fn ($d) => $fruit($d)->colorize(40, 0, -30)],
-        ['greyscale()', 'Turn into shades of grey', fn ($d) => $fruit($d)->greyscale()],
-        ['invert()', 'Invert every color', fn ($d) => $fruit($d)->invert()],
-        ['opacity(40)', 'Make the image see-through', fn ($d) => $blank($d)->fill(Image::make(__DIR__ . '/Images/tile.png', $d))->insert($fruit($d)->opacity(40))],
-        ['limitColors(6)', 'Reduce the palette', fn ($d) => $fruit($d)->limitColors(6)],
-        ['blur(6)', 'Soften the image', fn ($d) => $fruit($d)->blur(6)],
-        ['heavyBlur(10)', 'A stronger, faster blur', fn ($d) => $fruit($d)->heavyBlur(10)],
-        ['sharpen(60)', 'Bring out the details', fn ($d) => $fruit($d)->sharpen(60)],
-        ['pixelate(10)', 'Blocks of a single color', fn ($d) => $fruit($d)->pixelate(10)],
-        ['insert(image, BOTTOM_RIGHT)', 'Draw an image on top of another', fn ($d) => $fruit($d)->insert($baboon($d)->resize(70, 70), Position::BOTTOM_RIGHT, 10, 10)],
-        ['mask(image)', 'Keep only where the mask is white', fn ($d) => $fruit($d)->mask(Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::black(), $d)->ellipse(180, 130, 100, 75, fn (Ellipse $e) => $e->background(Color::white())->border(0)), false)],
-        ['fill(image)', 'Fill with a color or tile an image', fn ($d) => $blank($d)->fill(Image::make(__DIR__ . '/Images/tile.png', $d)->resize(32, 32))],
-        ['pixel(), line()', 'Single pixels and lines', function ($d) use ($blank) {
-            $image = $blank($d);
+        ['resize(120, 90)', 'Scale to a width and a height', fn ($backend) => $fruit($backend)->resize(120, 90)],
+        ['crop(110, 90, 50, 30)', 'Cut a rectangle out of the image', fn ($backend) => $fruit($backend)->crop(110, 90, 50, 30)],
+        ['fit(110, 150)', 'Crop and resize to fill a size', fn ($backend) => $baboon($backend)->fit(110, 150)],
+        ['widen(90)', 'Resize to a width, keeping the ratio', fn ($backend) => $fruit($backend)->widen(90)],
+        ['resizeCanvas(20, 20, relative)', 'Grow the canvas around the image', fn ($backend) => $fruit($backend)->resize(160, 110)->resizeCanvas(30, 30, Position::CENTER, true, Color::from('#e0457b'))],
+        ['rotate(30)', 'Turn counter-clockwise, filling the corners', fn ($backend) => $baboon($backend)->resize(110, 110)->rotate(30, Color::from('#f4f1ea'))],
+        ['flip(HORIZONTAL)', 'Mirror left to right', fn ($backend) => $baboon($backend)->resize(150, 150)->flip(Flip::HORIZONTAL)],
+        ['flip(VERTICAL)', 'Mirror top to bottom', fn ($backend) => $fruit($backend)->flip(Flip::VERTICAL)],
+        ['orientate()', 'Turn upright as the Exif orientation says', fn ($backend) => Image::make(__DIR__ . '/Images/orientation.jpg', $backend)->orientate()->resize(null, 140, fn ($c) => $c->aspectRatio())],
+        ['trim()', 'Cut away the border of the same color', fn ($backend) => $fruit($backend)->resize(150, 110)->resizeCanvas(40, 30, Position::CENTER, true, Color::from('#2b6cb0'))->trim(SergiX44\ImageZen\Draws\TrimFrom::TOP_LEFT)],
+        ['brightness(40)', 'Lighten or darken', fn ($backend) => $fruit($backend)->brightness(40)],
+        ['contrast(60)', 'Raise or lower the contrast', fn ($backend) => $fruit($backend)->contrast(60)],
+        ['gamma(1.8)', 'Correct the gamma', fn ($backend) => $fruit($backend)->gamma(1.8)],
+        ['colorize(40, 0, -30)', 'Shift the red, green and blue', fn ($backend) => $fruit($backend)->colorize(40, 0, -30)],
+        ['greyscale()', 'Turn into shades of grey', fn ($backend) => $fruit($backend)->greyscale()],
+        ['invert()', 'Invert every color', fn ($backend) => $fruit($backend)->invert()],
+        ['opacity(40)', 'Make the image see-through', fn ($backend) => $blank($backend)->fill(Image::make(__DIR__ . '/Images/tile.png', $backend))->insert($fruit($backend)->opacity(40))],
+        ['limitColors(6)', 'Reduce the palette', fn ($backend) => $fruit($backend)->limitColors(6)],
+        ['blur(6)', 'Soften the image', fn ($backend) => $fruit($backend)->blur(6)],
+        ['heavyBlur(10)', 'A stronger, faster blur', fn ($backend) => $fruit($backend)->heavyBlur(10)],
+        ['sharpen(60)', 'Bring out the details', fn ($backend) => $fruit($backend)->sharpen(60)],
+        ['pixelate(10)', 'Blocks of a single color', fn ($backend) => $fruit($backend)->pixelate(10)],
+        ['insert(image, BOTTOM_RIGHT)', 'Draw an image on top of another', fn ($backend) => $fruit($backend)->insert($baboon($backend)->resize(70, 70), Position::BOTTOM_RIGHT, 10, 10)],
+        ['mask(image)', 'Keep only where the mask is white', fn ($backend) => $fruit($backend)->mask(Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::black(), $backend)->ellipse(180, 130, 100, 75, fn (Ellipse $e) => $e->background(Color::white())->border(0)), false)],
+        ['fill(image)', 'Fill with a color or tile an image', fn ($backend) => $blank($backend)->fill(Image::make(__DIR__ . '/Images/tile.png', $backend)->resize(32, 32))],
+        ['pixel(), line()', 'Single pixels and lines', function ($backend) use ($blank) {
+            $image = $blank($backend);
             for ($i = 0; $i < 8; $i++) {
                 $image->line(10 + $i * 25, 20, 190 - $i * 25, 130, fn (Line $line) => $line->color(Color::from(sprintf('#%02x50%02x', 40 + $i * 25, 220 - $i * 25))));
             }
@@ -78,25 +78,25 @@ function showcaseFeatures(): array
 
             return $image;
         }],
-        ['rectangle()', 'Rectangles, filled and outlined', fn ($d) => $blank($d)
+        ['rectangle()', 'Rectangles, filled and outlined', fn ($backend) => $blank($backend)
             ->rectangle(20, 20, 120, 100, fn (Rectangle $r) => $r->background(Color::from('#f6ad55'))->border(3, Color::from('#2d3748')))
             ->rectangle(80, 55, 180, 130, fn (Rectangle $r) => $r->background(Color::rgba(66, 153, 225, 0.6))->border(0))],
-        ['circle(), ellipse()', 'Circles and ellipses', fn ($d) => $blank($d)
+        ['circle(), ellipse()', 'Circles and ellipses', fn ($backend) => $blank($backend)
             ->circle(100, 65, 75, fn (Circle $c) => $c->background(Color::from('#48bb78'))->border(2, Color::from('#22543d')))
             ->ellipse(120, 60, 130, 95, fn (Ellipse $e) => $e->background(Color::rgba(237, 100, 166, 0.7))->border(0))],
-        ['polygon()', 'Any closed shape through points', fn ($d) => $blank($d)
+        ['polygon()', 'Any closed shape through points', fn ($backend) => $blank($backend)
             ->polygon([100, 15, 125, 60, 180, 65, 135, 95, 150, 140, 100, 112, 50, 140, 65, 95, 20, 65, 75, 60], fn (Polygon $p) => $p->background(Color::from('#ecc94b'))->border(2, Color::from('#975a16')))],
-        ['text()', 'Fonts, colors, stroke and shadow', fn ($d) => $fruit($d)
+        ['text()', 'Fonts, colors, stroke and shadow', fn ($backend) => $fruit($backend)
             ->text('ImageZen', 100, 75, fn (Text $t) => $t->size(36)->align(Position::CENTER)->color(Color::white())->stroke(2, Color::black())->shadow(3, 3, Color::rgba(0, 0, 0, 0.6)))],
-        ['text(angle, background)', 'Turned text on a background', fn ($d) => $blank($d)
+        ['text(angle, background)', 'Turned text on a background', fn ($backend) => $blank($backend)
             ->text("Hello\nWorld", 100, 75, fn (Text $t) => $t->size(26)->align(Position::CENTER)->angle(20)->color(Color::from('#2d3748'))->background(Color::from('#fbd38d')))],
-        ['fitText()', 'Wrap and fit text in a box', fn ($d) => $blank($d)
+        ['fitText()', 'Wrap and fit text in a box', fn ($backend) => $blank($backend)
             ->rectangle(15, 15, 185, 135, fn (Rectangle $r) => $r->border(1, Color::from('#e0457b')))
             ->fitText('A caption that wraps and grows to fill its box', new Size(170, 120, new Point(15, 15)), fn (Text $t) => $t->size(10)->wrap()->fit(max: 40)->align(Position::CENTER)->color(Color::from('#2d3748')))],
-        ['distort()', 'Lay an image in perspective on four corners', fn ($d) => $blank($d)
-            ->distort($baboon($d), new Point(40, 20), new Point(170, 10), new Point(185, 140), new Point(20, 125))],
-        ['canvas()', 'A new image of any size and color', fn ($d) => Image::canvas(160, 110, Color::from('#5a67d8'), $d)],
-        ['backup(), reset()', 'Go back to a saved state', fn ($d) => $fruit($d)->backup()->greyscale()->reset()->resize(100, 75)],
+        ['distort()', 'Lay an image in perspective on four corners', fn ($backend) => $blank($backend)
+            ->distort($baboon($backend), new Point(40, 20), new Point(170, 10), new Point(185, 140), new Point(20, 125))],
+        ['canvas()', 'A new image of any size and color', fn ($backend) => Image::canvas(160, 110, Color::from('#5a67d8'), $backend)],
+        ['backup(), reset()', 'Go back to a saved state', fn ($backend) => $fruit($backend)->backup()->greyscale()->reset()->resize(100, 75)],
     ];
 }
 
@@ -106,24 +106,24 @@ function showcaseFeatures(): array
  *
  * @return list<array{string, string, Closure(Backend): Image}>
  */
-function showcaseTextFeatures(Backend $driver): array
+function showcaseTextFeatures(Backend $backend): array
 {
     $ink = Color::from('#2d3748');
     // a larger size than the default 12 shows the features better: only the size feature changes it
     $size = 24;
 
-    $text = fn (Closure $style, string $value = "Hello\nWorld", int $x = 60, int $y = 70) => fn (Backend $d) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $d)
+    $text = fn (Closure $style, string $value = "Hello\nWorld", int $x = 60, int $y = 70) => fn (Backend $backend) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $backend)
         ->line($x - 8, $y, $x + 8, $y, fn (Line $line) => $line->color(Color::from('#e0457b')))
         ->line($x, $y - 8, $x, $y + 8, fn (Line $line) => $line->color(Color::from('#e0457b')))
         ->text($value, $x, $y, fn (Text $t) => $style($t->size($size)->color($ink)));
 
-    $fit = fn (Closure $style, string $value = "Hello World\nnew line") => fn (Backend $d) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $d)
+    $fit = fn (Closure $style, string $value = "Hello World\nnew line") => fn (Backend $backend) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $backend)
         ->rectangle(20, 25, 180, 125, fn (Rectangle $r) => $r->border(1, Color::from('#e0457b')))
         ->fitText($value, new Size(160, 100, new Point(20, 25)), fn (Text $t) => $style($t->size($size)->color($ink)));
 
     // every alignment, each placing its own point of the text on a cross
-    $alignments = function (Backend $d) use ($ink) {
-        $image = Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $d);
+    $alignments = function (Backend $backend) use ($ink) {
+        $image = Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $backend);
         $positions = [
             [Position::TOP_LEFT, 'TL', 20, 30], [Position::TOP, 'T', 100, 30], [Position::TOP_RIGHT, 'TR', 180, 30],
             [Position::CENTER_LEFT, 'CL', 20, 75], [Position::CENTER, 'C', 100, 75], [Position::CENTER_RIGHT, 'CR', 180, 75],
@@ -149,10 +149,10 @@ function showcaseTextFeatures(Backend $driver): array
         ['interline(2)', 'The space between the lines', $text(fn (Text $t) => $t->interline(2), "Hello\nWorld", 60, 50)],
     ];
 
-    if ($driver === Backend::GD) {
+    if ($backend === Backend::GD) {
         $features[] = ['font(\'5\')', 'One of the five fonts built into GD', $text(fn (Text $t) => $t->font('5'))];
     }
-    if ($driver === Backend::IMAGICK) {
+    if ($backend === Backend::IMAGICK) {
         $features[] = ['kerning(4)', 'The space between the letters, in ImageMagick', $text(fn (Text $t) => $t->kerning(4))];
     }
 
@@ -174,7 +174,7 @@ function showcaseTextFeatures(Backend $driver): array
  *
  * @param list<array{string, string, Closure(Backend): Image}> $features
  */
-function showcaseBoard(Backend $driver, string $title, string $subtitle, array $features, int $columns = SHOWCASE_COLUMNS): Image
+function showcaseBoard(Backend $backend, string $title, string $subtitle, array $features, int $columns = SHOWCASE_COLUMNS): Image
 {
     $rows = (int) ceil(count($features) / $columns);
     $cardWidth = SHOWCASE_DEMO_WIDTH + 2 * SHOWCASE_PADDING;
@@ -182,9 +182,9 @@ function showcaseBoard(Backend $driver, string $title, string $subtitle, array $
     $width = 2 * SHOWCASE_MARGIN + $columns * $cardWidth + ($columns - 1) * SHOWCASE_GAP;
     $height = SHOWCASE_HEADER + SHOWCASE_MARGIN + $rows * $cardHeight + ($rows - 1) * SHOWCASE_GAP;
 
-    $board = Image::canvas($width, $height, Color::from('#e8e8ec'), $driver)
+    $board = Image::canvas($width, $height, Color::from('#e8e8ec'), $backend)
         ->text($title, SHOWCASE_MARGIN, 62, fn (Text $t) => $t->size(44)->color(Color::from('#1a202c')))
-        ->text("$subtitle, drawn with {$driver->name()}", SHOWCASE_MARGIN, 92, fn (Text $t) => $t->size(18)->color(Color::from('#718096')));
+        ->text("$subtitle, drawn with {$backend->name()}", SHOWCASE_MARGIN, 92, fn (Text $t) => $t->size(18)->color(Color::from('#718096')));
 
     foreach ($features as $i => [$name, $description, $demo]) {
         $left = SHOWCASE_MARGIN + ($i % $columns) * ($cardWidth + SHOWCASE_GAP);
@@ -201,7 +201,7 @@ function showcaseBoard(Backend $driver, string $title, string $subtitle, array $
             );
 
         // the example, centered in its area
-        $example = $demo($driver);
+        $example = $demo($backend);
         $board->insert(
             $example,
             Position::TOP_LEFT,
@@ -218,25 +218,25 @@ function showcaseBoard(Backend $driver, string $title, string $subtitle, array $
     return $board;
 }
 
-it('draws a board of every feature', function ($driver) {
+it('draws a board of every feature', function ($backend) {
     // a JPEG keeps the snapshot of a board of photos small
-    [$out, $expected] = prepare($this, 'showcase', $driver, 'jpg');
+    [$out, $expected] = prepare($this, 'showcase', $backend, 'jpg');
 
-    showcaseBoard($driver, 'ImageZen', 'Every feature', showcaseFeatures())->save($out, Format::JPG, 85);
-
-    expect($out)
-        ->toBeFile()
-        ->imageSimilarTo($expected);
-    unlink($out);
-})->with('drivers');
-
-it('draws a board of every text feature', function ($driver) {
-    [$out, $expected] = prepare($this, 'showcase_text', $driver, 'jpg');
-
-    showcaseBoard($driver, 'Text', 'Every feature of text() and fitText()', showcaseTextFeatures($driver), 6)->save($out, Format::JPG, 85);
+    showcaseBoard($backend, 'ImageZen', 'Every feature', showcaseFeatures())->save($out, Format::JPG, 85);
 
     expect($out)
         ->toBeFile()
         ->imageSimilarTo($expected);
     unlink($out);
-})->with('drivers');
+})->with('backends');
+
+it('draws a board of every text feature', function ($backend) {
+    [$out, $expected] = prepare($this, 'showcase_text', $backend, 'jpg');
+
+    showcaseBoard($backend, 'Text', 'Every feature of text() and fitText()', showcaseTextFeatures($backend), 6)->save($out, Format::JPG, 85);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected);
+    unlink($out);
+})->with('backends');

@@ -2,10 +2,10 @@
 
 use SergiX44\ImageZen\Image;
 
-it('can create a snapshot', function ($driver, $file) {
-    [$out, $expected] = prepare($this, 'baboon_blur', $driver);
+it('can create a snapshot', function ($backend, $file) {
+    [$out, $expected] = prepare($this, 'baboon_blur', $backend);
 
-    $img = Image::make($file, $driver)->backup();
+    $img = Image::make($file, $backend)->backup();
     $img->save($out, quality: 100);
 
     expect($out)
@@ -27,4 +27,4 @@ it('can create a snapshot', function ($driver, $file) {
         ->imageSimilarTo($file);
 
     unlink($out);
-})->with('drivers', 'baboon');
+})->with('backends', 'baboon');

@@ -64,12 +64,12 @@ class Image
      * Initialize a new Image instance from a file path, a URL, a data URI, image bytes or a native image.
      *
      * @param GdImage|Imagick|VipsImage|string $image A file path, a URL, a data URI, image bytes, or a native image.
-     * @param Backend $driver The backend to use, default is GD.
+     * @param Backend $backend The backend to use, default is GD.
      * @return Image
      */
-    public static function make(GdImage|Imagick|VipsImage|string $image, Backend $driver = Backend::GD): self
+    public static function make(GdImage|Imagick|VipsImage|string $image, Backend $backend = Backend::GD): self
     {
-        return new self($image, $driver);
+        return new self($image, $backend);
     }
 
     /**

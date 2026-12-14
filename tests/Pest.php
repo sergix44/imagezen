@@ -24,20 +24,20 @@ expect()->extend('imageSimilarTo', function ($expected, $threshold = 96) {
 
 // Helpers
 
-function prepare($instance, string $name, SergiX44\ImageZen\Backend $driver, string $ext = 'png'): array
+function prepare($instance, string $name, SergiX44\ImageZen\Backend $backend, string $ext = 'png'): array
 {
-    if (!$driver->getDriver()->isAvailable()) {
-        $instance->markTestSkipped("{$driver->name()} is not available.");
+    if (!$backend->getDriver()->isAvailable()) {
+        $instance->markTestSkipped("{$backend->name()} is not available.");
     }
 
-    $out = __DIR__."/Tmp/{$driver->name()}/$name.$ext";
-    $expected = __DIR__."/Images/{$driver->name()}/$name.$ext";
+    $out = __DIR__."/Tmp/{$backend->name()}/$name.$ext";
+    $expected = __DIR__."/Images/{$backend->name()}/$name.$ext";
 
     return [$out, $expected];
 }
 
 // Datasets
-dataset('drivers', [
+dataset('backends', [
     [SergiX44\ImageZen\Backend::IMAGICK],
     [SergiX44\ImageZen\Backend::GD],
     [SergiX44\ImageZen\Backend::VIPS],

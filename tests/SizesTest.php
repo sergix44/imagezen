@@ -6,17 +6,17 @@ use SergiX44\ImageZen\Drivers\Gd\GdText;
 use SergiX44\ImageZen\Drivers\Imagick\ImagickText;
 use SergiX44\ImageZen\Drivers\Vips\VipsText;
 
-it('gets the same text sizes across drivers', function (Backend $backend, string $textClass) {
-    foreach ([Backend::GD, $backend] as $driver) {
-        if (!$driver->getDriver()->isAvailable()) {
-            $this->markTestSkipped("{$driver->name()} is not available.");
+it('gets the same text sizes across backends', function (Backend $backend, string $textClass) {
+    foreach ([Backend::GD, $backend] as $compared) {
+        if (!$compared->getDriver()->isAvailable()) {
+            $this->markTestSkipped("{$compared->name()} is not available.");
         }
     }
 
     $gdbox = (new GdText('Hello World'))->getBox();
     $box = (new $textClass('Hello World'))->getBox();
 
-    // sadly the box computation is not exactly the same across drivers and OSes
+    // sadly the box computation is not exactly the same across backends and OSes
     // so we have to allow a small margin of error
     $marginError = 6;
     expect($gdbox->lowerLeft->x)->toBeBetween($box->lowerLeft->x - $marginError, $box->lowerLeft->x + $marginError)
