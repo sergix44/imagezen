@@ -1,5 +1,5 @@
 ---
-description: Write text with fonts, alignment, rotation, outline, background and shadow, fit text into a box, and draw lines, rectangles, circles, ellipses and polygons.
+description: Write text with fonts, alignment, rotation, outline, background and shadow, fit and wrap text into a box, and draw lines, rectangles, circles, ellipses and polygons.
 ---
 
 # Drawing text and shapes
@@ -81,6 +81,20 @@ use SergiX44\ImageZen\Shapes\Point;
 
 $image->fitText($title, new Size(1000, 200, new Point(100, 80)), function (Text $text) {
     $text->size(96)->color(Color::white()); // the largest size to try
+});
+```
+
+It also wraps the lines between words, aligns them in the box, and with `fit()` can make the text bigger as well as
+smaller:
+
+```php
+$image->fitText($caption, new Size(1000, 300, new Point(100, 80)), function (Text $text) {
+    $text->size(24)
+        ->color(Color::white())
+        ->stroke(2, Color::black())
+        ->align(Position::CENTER) // the block in the middle of the box, every line centered
+        ->wrap()
+        ->fit(min: 12, max: 160);
 });
 ```
 

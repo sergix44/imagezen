@@ -1025,6 +1025,197 @@ it('stops shrinking a text that cannot fit at the smallest size', function ($dri
     expect($image->height())->toBeLessThan(10);
 })->with('drivers');
 
+it('can wrap and align a text that fits a box', function ($driver, $file) {
+    [$out, $expected] = prepare($this, 'fruit_with_text_fit_wrapped', $driver);
+
+    Image::make($file, $driver)
+        ->rectangle(20, 20, 380, 280, fn ($draw) => $draw->border(1, Color::fuchsia()))
+        ->fitText(
+            "Hello World! This text wraps in the box\nand breaks on newlines",
+            new Size(360, 260, new Point(20, 20)),
+            fn (Text $text) => $text->size(12)
+                ->color(Color::gold())
+                ->stroke(2, Color::black())
+                ->shadow(4, 4, Color::blue())
+                ->align(Position::CENTER)
+                ->wrap()
+                ->fit(max: 80)
+        )
+        ->save($out, quality: 100);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected, 95);
+    unlink($out);
+})->with('drivers', 'fruit');
+
+// the left, top, right and bottom edges of the ink: an opaque pixel in a corner keeps that corner when trimming
+function inkEdges(Image $image): array
+{
+    [$width, $height] = [$image->width(), $image->height()];
+    $fromTopLeft = (clone $image)->pixel(Color::black(), $width - 1, $height - 1)->trim(TrimFrom::TRANSPARENT);
+    $toBottomRight = (clone $image)->pixel(Color::black(), 0, 0)->trim(TrimFrom::TRANSPARENT);
+
+    return [$width - $fromTopLeft->width(), $height - $fromTopLeft->height(), $toBottomRight->width(), $toBottomRight->height()];
+}
+
+it('wraps the text fitting a box between words and aligns every line', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $write = fn (Position $align, bool $wrap = true) => Image::canvas(600, 600, backend: $driver)
+        ->fitText('Lorem ipsum dolor sit amet consectetur', new Size(200, 400, new Point(100, 100)), fn (Text $text) => $text->size(30)->fit(max: 30)->align($align)->wrap($wrap));
+
+    [$left, $top, $right, $bottom] = inkEdges($write(Position::TOP_LEFT));
+    expect($left)->toBeBetween(100, 105)
+        ->and($right)->toBeLessThanOrEqual(303)
+        ->and($top)->toBeBetween(100, 115)
+        ->and($bottom - $top)->toBeGreaterThan(80); // three lines
+
+    [$left, $top, $right, $bottom] = inkEdges($write(Position::BOTTOM_RIGHT));
+    expect($right)->toBeBetween(290, 303)
+        ->and($left)->toBeGreaterThanOrEqual(100)
+        ->and($bottom)->toBeBetween(480, 501);
+
+    [$left, $top, $right, $bottom] = inkEdges($write(Position::CENTER));
+    expect(($left + $right) / 2)->toBeBetween(190, 210)
+        ->and(($top + $bottom) / 2)->toBeBetween(290, 310);
+
+    // without wrapping the text stays on one line, made smaller to fit the width
+    [, $top, $right, $bottom] = inkEdges($write(Position::TOP_LEFT, false));
+    expect($right)->toBeLessThanOrEqual(303)
+        ->and($bottom - $top)->toBeLessThan(25);
+})->with('drivers');
+
+it('grows the text fitting a box when it has a max size', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $write = fn (Closure $style) => Image::canvas(600, 300, backend: $driver)
+        ->fitText("Hello\nWorld", new Size(500, 200, new Point(50, 50)), fn (Text $text) => $style($text->size(12)));
+
+    [$left, $top, $right, $bottom] = inkEdges($write(fn (Text $text) => $text->fit()));
+    expect($bottom - $top)->toBeGreaterThan(120)
+        ->and($top)->toBeGreaterThanOrEqual(50)
+        ->and($bottom)->toBeLessThanOrEqual(251)
+        ->and($left)->toBeGreaterThanOrEqual(50)
+        ->and($right)->toBeLessThanOrEqual(551);
+
+    // the max size caps the growth
+    [, $top, , $bottom] = inkEdges($write(fn (Text $text) => $text->fit(max: 20)));
+    expect($bottom - $top)->toBeLessThan(45);
+})->with('drivers');
+
+it('shrinks the text fitting a box down to the min size', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $write = fn (int $min) => Image::canvas(600, 300, backend: $driver)
+        ->fitText('Hello World', new Size(100, 5, new Point(50, 50)), fn (Text $text) => $text->size(60)->wrap()->fit(min: $min));
+
+    [$left, , $right] = inkEdges($write(1));
+    expect($right - $left)->toBeLessThan(30);
+
+    // at the min size the text overflows the box, wrapped on two lines
+    [, $top, , $bottom] = inkEdges($write(30));
+    expect($bottom - $top)->toBeGreaterThan(50);
+})->with('drivers');
+
+it('rejects a fit with a max below the min', function () {
+    (new \SergiX44\ImageZen\Drivers\Gd\GdText('x'))->fit(min: 10, max: 5);
+})->throws(InvalidArgumentException::class);
+
+it('can distort a text that fits a box on top of an image', function ($driver, $file) {
+    [$out, $expected] = prepare($this, 'fruit_with_text_fit_distorted', $driver);
+
+    $label = Image::canvas(300, 150, backend: $driver)
+        ->fitText('Hello World! A text in perspective', new Size(280, 120, new Point(10, 15)), fn (Text $text) => $text->size(12)
+            ->color(Color::gold())
+            ->stroke(2, Color::black())
+            ->shadow(3, 3, Color::blue())
+            ->align(Position::CENTER)
+            ->wrap()
+            ->fit(max: 80));
+
+    Image::make($file, $driver)
+        ->distort($label, new Point(60, 40), new Point(340, 80), new Point(320, 260), new Point(80, 230))
+        ->save($out, quality: 100);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected, 95);
+    unlink($out);
+})->with('drivers', 'fruit');
+
+it('can distort a framed text with diagonal lines under it on top of an image', function ($driver, $file) {
+    [$out, $expected] = prepare($this, 'fruit_with_framed_text_fit_distorted', $driver);
+
+    $label = Image::canvas(300, 150, backend: $driver);
+
+    // parallel diagonal lines at 45 degrees, clipped to the label: they show how the perspective bends the spacing
+    for ($start = -140; $start < 300; $start += 20) {
+        [$x1, $y1] = $start < 0 ? [0, -$start] : [$start, 0];
+        [$x2, $y2] = $start + 149 > 299 ? [299, 299 - $start] : [$start + 149, 149];
+        $label->line($x1, $y1, $x2, $y2, fn ($line) => $line->color(Color::white()));
+    }
+
+    $label->rectangle(1, 1, 298, 148, fn ($rectangle) => $rectangle->border(3, Color::fuchsia()))
+        ->fitText('Hello World! A text in perspective', new Size(280, 120, new Point(10, 15)), fn (Text $text) => $text->size(12)
+            ->color(Color::gold())
+            ->stroke(2, Color::black())
+            ->shadow(3, 3, Color::blue())
+            ->align(Position::CENTER)
+            ->wrap()
+            ->fit(max: 80));
+
+    Image::make($file, $driver)
+        ->distort($label, new Point(60, 40), new Point(340, 80), new Point(320, 260), new Point(80, 230))
+        ->save($out, quality: 100);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected, 95);
+    unlink($out);
+})->with('drivers', 'fruit');
+
+it('keeps a distorted text that fits a box inside its corners', function ($driver) {
+    prepare($this, '_', $driver);
+
+    $label = Image::canvas(300, 100, backend: $driver)
+        ->fitText('Hello World', new Size(300, 100, new Point(0, 0)), fn (Text $text) => $text->size(12)->align(Position::CENTER)->fit());
+
+    $image = Image::canvas(400, 300, backend: $driver)
+        ->distort($label, new Point(60, 40), new Point(340, 70), new Point(320, 260), new Point(80, 230));
+
+    [$left, $top, $right, $bottom] = inkEdges($image);
+    expect($left)->toBeGreaterThanOrEqual(60)
+        ->and($top)->toBeGreaterThanOrEqual(40)
+        ->and($right)->toBeLessThanOrEqual(341)
+        ->and($bottom)->toBeLessThanOrEqual(261)
+        // the text grew to fill most of the box before being distorted
+        ->and($right - $left)->toBeGreaterThan(180)
+        ->and($bottom - $top)->toBeGreaterThan(50);
+})->with('drivers');
+
+it('distorts the background of a text that fits a box, keeping the rest transparent', function ($driver) {
+    prepare($this, '_', $driver);
+
+    // a line 75 pixels tall in the middle of the label, transparent above and below it
+    $label = Image::canvas(200, 100, backend: $driver)
+        ->fitText('MMMM', new Size(200, 100, new Point(0, 0)), fn (Text $text) => $text->size(12)
+            ->color(Color::red())
+            ->background(Color::red())
+            ->align(Position::CENTER)
+            ->fit());
+
+    $image = Image::canvas(400, 300, Color::white(), $driver)
+        ->distort($label, new Point(100, 50), new Point(300, 50), new Point(350, 250), new Point(50, 250));
+
+    expect($image->pickColor(200, 150)->toHex())->toBe('#ff0000')
+        // the transparent top of the label, inside the corners
+        ->and($image->pickColor(200, 54)->green)->toBeGreaterThan(200)
+        // outside the corners
+        ->and($image->pickColor(200, 40)->toHex())->toBe('#ffffff')
+        ->and($image->pickColor(20, 150)->toHex())->toBe('#ffffff');
+})->with('drivers');
+
 it('returns an http response', function ($driver, $file) {
     prepare($this, '_', $driver);
     $response = Image::make($file, $driver)->response();

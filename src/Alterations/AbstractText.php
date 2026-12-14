@@ -15,7 +15,6 @@ use SergiX44\ImageZen\Drivers\Vips\VipsAlteration;
 use SergiX44\ImageZen\Drivers\Vips\VipsEditCore;
 use SergiX44\ImageZen\Drivers\Vips\VipsText;
 use SergiX44\ImageZen\Image;
-use SergiX44\ImageZen\Shapes\Rectangle;
 
 abstract class AbstractText extends Alteration implements GdAlteration, ImagickAlteration, VipsAlteration
 {
@@ -27,30 +26,8 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
         $box = $text->getBox();
 
         $opt = [];
-        $interlinePixels = 0;
         if ($text->interline !== null) {
             $opt['linespacing'] = $text->interline;
-            $interlinePixels = $text->interline * $text->getPointSize();
-            $interlinePixels -= $text->getPointSize();
-        }
-
-        if ($text->background !== null) {
-            $bgY = $y;
-            $bgOffset = -4.25 * (1 / 50 * $text->size);
-            if ($text->interline !== null) {
-                $interlinePixels += $bgOffset;
-                $interlinePixels /= 0.65;
-            }
-            foreach ($text->getMultiLineBoxes() as $lineBox) {
-                $image->rectangle(
-                    (int) ($x + $bgOffset),
-                    (int) ($bgY - $bgOffset),
-                    (int) ($x + $lineBox->upperRight->x - $bgOffset),
-                    (int) ($bgY + $lineBox->upperRight->y + $bgOffset),
-                    fn (Rectangle $r) => $r->background($text->background)->border(0)
-                );
-                $bgY -= $box->upperRight->y - ($text->getPointSize() * 0.72) - $interlinePixels;
-            }
         }
 
         if ($text->hasFont()) {
@@ -110,6 +87,26 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
                 }
             }
 
+            if ($text->background !== null) {
+                $this->gdTextBackground($image, $text, $driver, $x, $y, $opt);
+            }
+
+            // the shadow goes under the stroke
+            if ($text->hasShadow()) {
+                $shadowColor = $driver->parseColor($text->shadowColor);
+                imagettftext(
+                    $image->getCore(),
+                    $text->getPointSize(),
+                    $text->angle,
+                    $x + $text->shadowX,
+                    $y + $text->shadowY,
+                    $shadowColor->getInt(),
+                    $text->fontPath,
+                    $text->parsedText(),
+                    $opt
+                );
+            }
+
             if ($text->stroke !== null) {
                 $strokeColor = $driver->parseColor($text->strokeColor);
                 $stroke = $text->stroke;
@@ -128,21 +125,6 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
                         );
                     }
                 }
-            }
-
-            if ($text->hasShadow()) {
-                $shadowColor = $driver->parseColor($text->shadowColor);
-                imagettftext(
-                    $image->getCore(),
-                    $text->getPointSize(),
-                    $text->angle,
-                    $x + $text->shadowX,
-                    $y + $text->shadowY,
-                    $shadowColor->getInt(),
-                    $text->fontPath,
-                    $text->parsedText(),
-                    $opt
-                );
             }
 
             // enable alphablending for imagettftext
@@ -185,7 +167,9 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
         switch ($text->align) {
             case Position::CENTER:
             case Position::CENTER_MIDDLE:
+            case Position::TOP:
             case Position::TOP_MIDDLE:
+            case Position::BOTTOM:
             case Position::BOTTOM_MIDDLE:
                 $x = ceil($x - ($width / 2));
 
@@ -214,6 +198,8 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
             case Position::TOP_MIDDLE:
             case Position::TOP_LEFT:
             case Position::TOP_RIGHT:
+            case Position::LEFT:
+            case Position::RIGHT:
                 $y = ceil($y - $topFix);
 
                 break;
@@ -228,38 +214,92 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
                 break;
         }
 
-        if ($text->stroke !== null) {
-            $strokeColor = $driver->parseColor($text->strokeColor);
-            $stroke = $text->stroke;
-            for ($sx = ($x - abs($stroke)); $sx <= ($x + abs($stroke)); $sx++) {
-                for ($sy = ($y - abs($stroke)); $sy <= ($y + abs($stroke)); $sy++) {
-                    imagestring(
-                        $image->getCore(),
-                        $text->getInternalFont(),
-                        $sx,
-                        $sy,
-                        $text->text,
-                        $strokeColor->getInt()
-                    );
+        // imagestring() draws a single line: draw the lines one under the other, lined up as the alignment says
+        [$fractionX] = $text->align->textAnchor();
+        $lineHeight = $text->getInternalFontHeight();
+        $lines = [];
+        foreach (explode("\n", $text->text) as $i => $line) {
+            $lineWidth = $text->getBoxFor($line)->getSize()->width;
+            $lines[] = [$line, (int) round($x + ($width - $lineWidth) * $fractionX), (int) $y + $i * $lineHeight, $lineWidth];
+        }
+        $font = $text->getInternalFont();
+
+        if ($text->background !== null) {
+            imagealphablending($image->getCore(), true);
+            $backgroundColor = $driver->parseColor($text->background)->getInt();
+            foreach ($lines as [$line, $lineX, $lineY, $lineWidth]) {
+                if ($line !== '') {
+                    imagefilledrectangle($image->getCore(), $lineX, $lineY, $lineX + $lineWidth - 1, $lineY + $lineHeight - 1, $backgroundColor);
                 }
             }
         }
 
+        // the shadow goes under the stroke
         if ($text->hasShadow()) {
-            $shadowColor = $driver->parseColor($text->shadowColor);
-            imagestring(
-                $image->getCore(),
-                $text->getInternalFont(),
-                $x + $text->shadowX,
-                $y + $text->shadowY,
-                $text->text,
-                $shadowColor->getInt()
-            );
+            $shadowColor = $driver->parseColor($text->shadowColor)->getInt();
+            foreach ($lines as [$line, $lineX, $lineY]) {
+                imagestring($image->getCore(), $font, $lineX + $text->shadowX, $lineY + $text->shadowY, $line, $shadowColor);
+            }
         }
 
-        // draw text
-        imagestring($image->getCore(), $text->getInternalFont(), $x, $y, $text->text, $color->getInt());
+        if ($text->stroke !== null) {
+            $strokeColor = $driver->parseColor($text->strokeColor)->getInt();
+            $stroke = (int) abs($text->stroke);
+            foreach ($lines as [$line, $lineX, $lineY]) {
+                for ($sx = $lineX - $stroke; $sx <= $lineX + $stroke; $sx++) {
+                    for ($sy = $lineY - $stroke; $sy <= $lineY + $stroke; $sy++) {
+                        imagestring($image->getCore(), $font, $sx, $sy, $line, $strokeColor);
+                    }
+                }
+            }
+        }
 
+        foreach ($lines as [$line, $lineX, $lineY]) {
+            imagestring($image->getCore(), $font, $lineX, $lineY, $line, $color->getInt());
+        }
+    }
+
+    /**
+     * A rectangle behind every line of a TrueType text, from the ascender to the descender of the font, turned with
+     * the text around the start of its first baseline, at x, y.
+     *
+     * @param array<string, mixed> $opt The options of imagettftext()
+     */
+    private function gdTextBackground(Image $image, GdText $text, Driver $driver, int|float $x, int|float $y, array $opt): void
+    {
+        $size = $text->getPointSize();
+        // letters going as high and as low as the font does, on the first line and on the second one
+        $reference = 'Hdgjpqy|';
+        $first = imagettfbbox($size, 0, $text->fontPath, $reference, $opt);
+        $second = imagettfbbox($size, 0, $text->fontPath, "\n$reference", $opt);
+        // with a line above, the box reaches up to the start of the text: only its bottom moves with the line
+        $advance = $second[1] - $first[1];
+
+        $radians = deg2rad($text->angle);
+        [$cos, $sin] = [cos($radians), sin($radians)];
+        $color = $driver->parseColor($text->background)->getInt();
+        imagealphablending($image->getCore(), true);
+
+        foreach (explode("\n", $text->text) as $i => $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+
+            $lineText = clone $text;
+            $lineText->text = $line;
+            $box = imagettfbbox($size, 0, $text->fontPath, $lineText->parsedText(), $opt);
+            [$left, $right] = [min($box[0], $box[6]), max($box[2], $box[4])];
+            [$top, $bottom] = [$first[5] + $i * $advance, $first[1] + $i * $advance];
+
+            $points = [];
+            foreach ([[$left, $top], [$right, $top], [$right, $bottom], [$left, $bottom]] as [$cornerX, $cornerY]) {
+                // GD turns the text counter-clockwise, with the y axis pointing down
+                $points[] = (int) round($x + $cornerX * $cos + $cornerY * $sin);
+                $points[] = (int) round($y - $cornerX * $sin + $cornerY * $cos);
+            }
+
+            imagefilledpolygon($image->getCore(), $points, $color);
+        }
     }
 
     public function writeWithImagick(Image $image, ImagickText $text, Driver $driver, int $x, int $y): void
@@ -283,28 +323,42 @@ abstract class AbstractText extends Alteration implements GdAlteration, ImagickA
         $startX = $x + $drop * sin($radians);
         $startY = $y + $drop * cos($radians);
 
-        if ($text->background !== null) {
-            $draw->setTextUnderColor($driver->parseColor($text->background)->getPixel());
-        }
+        $annotate = fn (\ImagickDraw $draw, int $offsetX = 0, int $offsetY = 0) => $image->getCore()->annotateImage(
+            $draw,
+            $startX + $offsetX,
+            $startY + $offsetY,
+            $text->angle * (-1),
+            $text->text
+        );
 
-        if ($text->stroke !== null) {
-            $draw->setStrokeColor($driver->parseColor($text->strokeColor)->getPixel());
-            $draw->setStrokeAntialias(true);
+        // every pass gets its own draw, so the background is painted once, under the shadow
+        if ($text->background !== null) {
+            $background = clone $draw;
+            $background->setTextUnderColor($driver->parseColor($text->background)->getPixel());
+            $background->setFillColor('transparent');
+            $annotate($background);
         }
 
         if ($text->hasShadow()) {
-            $draw->setFillColor($driver->parseColor($text->shadowColor)->getPixel());
-            $image->getCore()->annotateImage(
-                $draw,
-                $startX + $text->shadowX,
-                $startY + $text->shadowY,
-                $text->angle * (-1),
-                $text->text
-            );
-            $draw->setFillColor($color->getPixel());
+            $shadow = clone $draw;
+            $shadow->setFillColor($driver->parseColor($text->shadowColor)->getPixel());
+            $annotate($shadow, $text->shadowX, $text->shadowY);
         }
 
-        $image->getCore()->annotateImage($draw, $startX, $startY, $text->angle * (-1), $text->text);
+        if ($text->stroke !== null) {
+            // ImageMagick strokes along the outline, half inside the letters: draw a stroke twice as wide under the
+            // fill, so the outline grows the letters by the stroke width as with GD and libvips
+            $strokeColor = $driver->parseColor($text->strokeColor)->getPixel();
+            $outline = clone $draw;
+            $outline->setStrokeColor($strokeColor);
+            $outline->setStrokeWidth(2 * $text->stroke);
+            $outline->setStrokeAntialias(true);
+            $outline->setStrokeLineJoin(\Imagick::LINEJOIN_ROUND);
+            $outline->setFillColor($strokeColor);
+            $annotate($outline);
+        }
+
+        $annotate($draw);
     }
 
     public function writeWithVips(Image $image, VipsText $text, int $x, int $y): void

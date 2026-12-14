@@ -17,6 +17,15 @@ abstract class Text
     public int $shadowY = 0;
     public ?Color $shadowColor = null;
     public ?float $interline = null;
+    public float $baselinePosition = 0.2;
+    public bool $wrap = false;
+    /** @var array{min: int, max: ?int, step: int}|null */
+    public ?array $fit = null;
+
+    /**
+     * @internal Set by fitText(): x, y is where the first baseline starts, whatever the alignment and the angle.
+     */
+    public bool $anchoredAtBaseline = false;
 
     /**
      * @param string $text
@@ -112,12 +121,48 @@ abstract class Text
     }
 
     /**
+     * Where fitText() puts the baseline in each line, as a fraction of the line height measured from its bottom.
+     */
+    public function baselinePosition(float $position): self
+    {
+        $this->baselinePosition = $position;
+
+        return $this;
+    }
+
+    /**
+     * Whether fitText() breaks the lines between words that do not fit the width of the box.
+     */
+    public function wrap(bool $wrap = true): self
+    {
+        $this->wrap = $wrap;
+
+        return $this;
+    }
+
+    /**
+     * The font sizes fitText() picks from: starting from the current size, the largest size, in steps of $step, whose
+     * text fits the box, between $min and $max. Without $max the text can grow as long as it fits. Without calling
+     * this, fitText() only makes the text smaller, down to 1.
+     */
+    public function fit(int $min = 1, ?int $max = null, int $step = 1): self
+    {
+        if ($step < 1 || $min < 1 || ($max !== null && $max < $min)) {
+            throw new \InvalidArgumentException('The step and the min size must be at least 1, and max at least min.');
+        }
+
+        $this->fit = ['min' => $min, 'max' => $max, 'step' => $step];
+
+        return $this;
+    }
+
+    /**
      * Whether x, y is where the first baseline starts, as in GD's imagettftext(): with the default alignment and no
      * angle. Otherwise x, y is the point of the text block the alignment names.
      */
     public function startsAtBaseline(): bool
     {
-        return $this->align === Position::TOP_LEFT && $this->angle === 0;
+        return $this->anchoredAtBaseline || ($this->align === Position::TOP_LEFT && $this->angle === 0);
     }
 
     public function hasShadow(): bool
