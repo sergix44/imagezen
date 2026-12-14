@@ -30,7 +30,8 @@ class GdText extends Text
 
     public function getBox(): Box
     {
-        return $this->getBoxFor($this->parsedText());
+        // the internal fonts draw the text as it is, the entities are for imagettftext()
+        return $this->getBoxFor($this->hasFont() ? $this->parsedText() : $this->text);
     }
 
     public function getBoxFor(string $text): Box
@@ -45,14 +46,23 @@ class GdText extends Text
             return new Box(new Point($box[0], $box[1]), new Point($box[2], $box[3]), new Point($box[4], $box[5]), new Point($box[6], $box[7]));
         }
 
-        $width = $this->internalFont + 4;
-        $height = match ($this->internalFont) {
+        // the internal fonts draw one line under the other: as wide as the longest line
+        $lines = explode("\n", $text);
+        $width = max(array_map('strlen', $lines)) * ($this->internalFont + 4);
+
+        return (new Size($width, count($lines) * $this->getInternalFontHeight(), new Point()))->getBox();
+    }
+
+    /**
+     * The height of a line of the internal font.
+     */
+    public function getInternalFontHeight(): int
+    {
+        return match ($this->internalFont) {
             1, 2, 3 => 14,
             4, 5 => 16,
             default => 8,
         };
-
-        return (new Size(strlen($this->text) * $width, $height, new Point()))->getBox();
     }
 
     public function getMultiLineBoxes(): array

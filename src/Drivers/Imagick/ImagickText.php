@@ -34,10 +34,6 @@ class ImagickText extends Text
             $draw->setTextInterLineSpacing(($this->interline - 1) * $this->getPointSize());
         }
 
-        if ($this->stroke !== null) {
-            $draw->setStrokeWidth($this->stroke);
-        }
-
         return $draw;
     }
 
