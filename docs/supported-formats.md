@@ -49,7 +49,7 @@ Image::make('photo.jpg')       // GD
 
 - The image moves as a lossless PNG, so nothing is lost but the conversion takes time on large images.
 - `switchTo()` discards every [snapshot](https://sergix44.github.io/imagezen/docs/concepts.md#snapshots) of the image.
-- `basePath()`, and so `exif()` and `iptc()`, keep reading the original file. `mime()` reports `image/png` from then
+- `basePath()`, and so `metadata()`, `exif()` and `iptc()`, keep reading the original file. `mime()` reports `image/png` from then
   on.
 
 Methods that combine two images, `insert()`, `distort()`, `mask()` and `fill()` with an image, need both on the same

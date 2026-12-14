@@ -263,8 +263,8 @@ $image = Image::make('photos/beach.jpg', Backend::IMAGICK);
 - When the source cannot be decoded, `make()` throws a `CannotLoadImageException`.
 - When the backend is not installed, it throws a `RuntimeException`.
 - Only images loaded from a local file remember where they came from: [`basePath()`](https://sergix44.github.io/imagezen/docs/alterations/basePath.md)
-  returns that path, and [`exif()`](https://sergix44.github.io/imagezen/docs/alterations/exif.md) and [`iptc()`](https://sergix44.github.io/imagezen/docs/alterations/iptc.md) read the metadata
-  from that file.
+  returns that path, and [`metadata()`](https://sergix44.github.io/imagezen/docs/alterations/metadata.md), [`exif()`](https://sergix44.github.io/imagezen/docs/alterations/exif.md) and
+  [`iptc()`](https://sergix44.github.io/imagezen/docs/alterations/iptc.md) read the metadata from that file.
 
 ### Creating a blank image
 
@@ -335,6 +335,24 @@ Image::canvas($logo->width(), $logo->height(), Color::white())
     ->insert($logo)
     ->save('logo.jpg', Format::JPG);
 ```
+
+#### Metadata
+
+Imagick and libvips save the image with the metadata of the file it was loaded from: its Exif, IPTC and XMP data,
+comments and color profile. GD drops all of it when it loads an image. To save without metadata on every backend, call
+[`stripMetadata()`](https://sergix44.github.io/imagezen/docs/alterations/stripMetadata.md):
+
+```php
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+Image::make('photos/beach.jpg')
+    ->orientate()     // the Exif orientation goes with the metadata
+    ->stripMetadata()
+    ->save('public/beach.jpg', Format::JPG);
+```
+
+To read the metadata instead, see [`metadata()`](https://sergix44.github.io/imagezen/docs/alterations/metadata.md).
 
 ### Format of the source
 
@@ -618,7 +636,7 @@ Image::make('photo.jpg')       // GD
 
 - The image moves as a lossless PNG, so nothing is lost but the conversion takes time on large images.
 - `switchTo()` discards every [snapshot](https://sergix44.github.io/imagezen/docs/concepts.md#snapshots) of the image.
-- `basePath()`, and so `exif()` and `iptc()`, keep reading the original file. `mime()` reports `image/png` from then
+- `basePath()`, and so `metadata()`, `exif()` and `iptc()`, keep reading the original file. `mime()` reports `image/png` from then
   on.
 
 Methods that combine two images, `insert()`, `distort()`, `mask()` and `fill()` with an image, need both on the same
@@ -849,7 +867,7 @@ arguments throw PHP's `InvalidArgumentException`, and a missing backend or PHP e
 | `AlterationNotImplementedException`  | A method has no implementation for the current backend. This only happens with [your own alterations](https://sergix44.github.io/imagezen/docs/extend.md#alterations). | Implement the backend's interface, or `switchTo()` a backend the alteration supports. |
 | `AlterationAlreadyRegistered`        | `register()` gets an alteration whose `$id` is already registered on the image, including the built-in ids. | Pick another `$id`.                       |
 | `InvalidAlterationException`         | `register()` gets a class that does not extend `SergiX44\ImageZen\Alteration`. | Extend `Alteration`.                       |
-| `RuntimeException`                   | The backend is not installed. Also thrown by `exif()` and `iptc()` when PHP lacks the `exif` extension or the `iptcparse()` function. | Install the extension. For libvips, see [Setting up libvips](https://sergix44.github.io/imagezen/docs/supported-formats.md#setting-up-libvips). |
+| `RuntimeException`                   | The backend is not installed. Also thrown by `metadata()`, `exif()` and `iptc()` when PHP lacks the `exif` extension or the `iptcparse()` function. | Install the extension. For libvips, see [Setting up libvips](https://sergix44.github.io/imagezen/docs/supported-formats.md#setting-up-libvips). |
 | `InvalidArgumentException`           | An argument is out of range, `Color::from()` cannot read a string, a snapshot does not exist, a method name is unknown, or `fill()` gets an image on another backend. | Read the message: it names the problem. |
 
 ### Argument ranges
@@ -1104,6 +1122,50 @@ class MyController
     }
 }
 
+```
+
+---
+
+## `stripMetadata()`
+
+## `stripMetadata()`
+
+```php
+->stripMetadata(): SergiX44\ImageZen\Image
+```
+
+Save the image without metadata: no Exif, IPTC or XMP data, comments or color profile. Use it to remove the camera
+model, the GPS position or the author before publishing a photo.
+
+Imagick and libvips keep the metadata of the loaded file when they save an image, so `stripMetadata()` is what
+removes it. GD never writes metadata, so with GD the files are the same with or without it, except that GD always
+writes a `CREATOR: gd-jpeg` comment in JPEG files, which says nothing about the photo.
+
+- The orientation is metadata too: a photo taken with the camera turned looks sideways once it is gone. Call
+  [`orientate()`](https://sergix44.github.io/imagezen/docs/alterations/orientate.md) to turn the photo upright, before or after `stripMetadata()`.
+- The color profile goes too, so colors can look a little different in a photo that was not in sRGB, such as one
+  taken in Display P3. GD never keeps it either.
+- It changes what `save()`, `stream()`, `base64()` and `response()` write. [`metadata()`](https://sergix44.github.io/imagezen/docs/alterations/metadata.md),
+  [`exif()`](https://sergix44.github.io/imagezen/docs/alterations/exif.md) and [`iptc()`](https://sergix44.github.io/imagezen/docs/alterations/iptc.md) read the original file, so they still return its data.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+Instance of `SergiX44\ImageZen\Image`.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+Image::make('path/to/photo.jpg')
+    ->orientate()     // keep the photo upright without its Exif orientation
+    ->stripMetadata() // no camera, GPS position or author in the saved file
+    ->save('public/photo.jpg', Format::JPG);
 ```
 
 ---
@@ -2532,6 +2594,50 @@ use SergiX44\ImageZen\Image;
 
 $color = Image::make('path/to/image.jpg')->pickColor(10, 10);
 
+```
+
+---
+
+## `metadata()`
+
+## `metadata()`
+
+```php
+->metadata(): array
+```
+
+Retrieve all the metadata of the image at once: its Exif data, its IPTC data and its XMP packet.
+
+Like [`exif()`](https://sergix44.github.io/imagezen/docs/alterations/exif.md) and [`iptc()`](https://sergix44.github.io/imagezen/docs/alterations/iptc.md), it reads the file the image was loaded from, so it only works on
+images loaded from a local path: for any other image every kind comes back empty. The changes you make to the image,
+[`stripMetadata()`](https://sergix44.github.io/imagezen/docs/alterations/stripMetadata.md) included, do not change what it returns. It needs PHP's `exif` extension:
+without it, `metadata()` throws a `RuntimeException`.
+
+### Parameters
+
+_This method has no parameters._
+
+### Returns
+
+`array`: always these three keys:
+
+- `exif`: an array, what [`exif()`](https://sergix44.github.io/imagezen/docs/alterations/exif.md) returns. Empty when the file has no Exif data.
+- `iptc`: an array, what [`iptc()`](https://sergix44.github.io/imagezen/docs/alterations/iptc.md) returns. Empty when the file has no IPTC data.
+- `xmp`: a string, the XMP packet as XML, from `<x:xmpmeta` to `</x:xmpmeta>`. `null` when the file has none.
+
+### Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$metadata = Image::make('path/to/photo.jpg')->metadata();
+
+$metadata['exif']['Model'] ?? null;         // "Pixel 9"
+$metadata['iptc']['AuthorByline'] ?? null;  // "Jane Doe"
+
+if ($metadata['xmp'] !== null) {
+    $xmp = simplexml_load_string($metadata['xmp']); // read it with any XML parser
+}
 ```
 
 ---
