@@ -8,6 +8,7 @@ use Jcupitt\Vips\BandFormat;
 use Jcupitt\Vips\Config;
 use Jcupitt\Vips\Exception as VipsException;
 use Jcupitt\Vips\ForeignHeifCompression;
+use Jcupitt\Vips\ForeignKeep;
 use Jcupitt\Vips\Image as VipsImage;
 use Jcupitt\Vips\Interpretation;
 use Jcupitt\Vips\VipsOperation;
@@ -31,6 +32,11 @@ class Vips implements Driver
      * Metadata field holding the mime type sniffed when the image was loaded.
      */
     public const MIME_FIELD = 'imagezen-mime';
+
+    /**
+     * Metadata field set by stripMetadata(): the encoder then writes no metadata.
+     */
+    public const STRIP_METADATA_FIELD = 'imagezen-strip-metadata';
 
     public function isAvailable(): bool
     {
@@ -150,6 +156,10 @@ class Vips implements Driver
             throw new FormatNotSupportedException(
                 strtoupper($format->name()).' format is not supported by this libvips installation.'
             );
+        }
+
+        if ($core->typeOf(self::STRIP_METADATA_FIELD) !== 0) {
+            $options['keep'] = ForeignKeep::NONE;
         }
 
         if ($format === Format::JPG) {

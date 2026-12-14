@@ -7,7 +7,7 @@ const path = require('path');
 const methodGroups = {
     'Create and output': {
         description: 'Load an image or create a blank one, then save, stream or send it.',
-        methods: ['make', 'canvas', 'save', 'stream', 'base64', 'response', 'destroy'],
+        methods: ['make', 'canvas', 'save', 'stream', 'base64', 'response', 'stripMetadata', 'destroy'],
     },
     'Resize, crop and rotate': {
         description: 'Change the size, the framing and the orientation of the image.',
@@ -27,7 +27,7 @@ const methodGroups = {
     },
     'Read information': {
         description: 'Getters: they return a value instead of the image.',
-        methods: ['width', 'height', 'mime', 'filesize', 'pickColor', 'exif', 'iptc', 'basePath'],
+        methods: ['width', 'height', 'mime', 'filesize', 'pickColor', 'metadata', 'exif', 'iptc', 'basePath'],
     },
     'Workflow': {
         description: 'Snapshots, backend switching, filters and custom methods.',

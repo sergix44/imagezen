@@ -14,7 +14,7 @@ arguments throw PHP's `InvalidArgumentException`, and a missing backend or PHP e
 | `AlterationNotImplementedException`  | A method has no implementation for the current backend. This only happens with [your own alterations](./extend.md#alterations). | Implement the backend's interface, or `switchTo()` a backend the alteration supports. |
 | `AlterationAlreadyRegistered`        | `register()` gets an alteration whose `$id` is already registered on the image, including the built-in ids. | Pick another `$id`.                       |
 | `InvalidAlterationException`         | `register()` gets a class that does not extend `SergiX44\ImageZen\Alteration`. | Extend `Alteration`.                       |
-| `RuntimeException`                   | The backend is not installed. Also thrown by `exif()` and `iptc()` when PHP lacks the `exif` extension or the `iptcparse()` function. | Install the extension. For libvips, see [Setting up libvips](./supported-formats.md#setting-up-libvips). |
+| `RuntimeException`                   | The backend is not installed. Also thrown by `metadata()`, `exif()` and `iptc()` when PHP lacks the `exif` extension or the `iptcparse()` function. | Install the extension. For libvips, see [Setting up libvips](./supported-formats.md#setting-up-libvips). |
 | `InvalidArgumentException`           | An argument is out of range, `Color::from()` cannot read a string, a snapshot does not exist, a method name is unknown, or `fill()` gets an image on another backend. | Read the message: it names the problem. |
 
 ## Argument ranges

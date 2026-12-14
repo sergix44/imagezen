@@ -41,6 +41,7 @@ trait DefaultAlterations
             Alterations\LimitColors::class,
             Alterations\LineShape::class,
             Alterations\Mask::class,
+            Getters\GetMetadata::class,
             Getters\GetMime::class,
             Alterations\Opacity::class,
             Alterations\Orientate::class,
@@ -53,6 +54,7 @@ trait DefaultAlterations
             Alterations\ResizeCanvas::class,
             Alterations\Rotate::class,
             Alterations\Sharpen::class,
+            Alterations\StripMetadata::class,
             Alterations\WriteText::class,
             Alterations\Trim::class,
             Alterations\Widen::class,
@@ -419,6 +421,16 @@ trait DefaultAlterations
     }
 
     /**
+     * Retrieve all the metadata of the image: its Exif data, its IPTC data and its XMP packet.
+     *
+     * @return array{exif: array, iptc: array, xmp: string|null} The data as exif() and iptc() return it, and the XMP packet as XML, null when there is none
+     */
+    public function metadata(): array
+    {
+        return $this->alterate(__FUNCTION__);
+    }
+
+    /**
      * Get the image mime type.
      *
      * @return string The mime type of the format the image was loaded from, image/png for a canvas
@@ -571,6 +583,18 @@ trait DefaultAlterations
     public function sharpen(int $amount = 10): Image
     {
         $this->alterate(__FUNCTION__, $amount);
+
+        return $this;
+    }
+
+    /**
+     * Save the image without metadata: no Exif, IPTC or XMP data, comments or color profile.
+     *
+     * @return Image
+     */
+    public function stripMetadata(): Image
+    {
+        $this->alterate(__FUNCTION__);
 
         return $this;
     }
