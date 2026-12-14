@@ -101,24 +101,94 @@ function showcaseFeatures(): array
 }
 
 /**
- * Draw the board of every feature.
+ * Every feature of Text, one per card, the other options left at their defaults. The text() examples mark with a
+ * cross the x, y they write at, the fitText() ones draw their box.
+ *
+ * @return list<array{string, string, Closure(Backend): Image}>
  */
-function showcaseBoard(Backend $driver): Image
+function showcaseTextFeatures(Backend $driver): array
 {
-    $features = showcaseFeatures();
-    $rows = (int) ceil(count($features) / SHOWCASE_COLUMNS);
+    $ink = Color::from('#2d3748');
+    // a larger size than the default 12 shows the features better: only the size feature changes it
+    $size = 24;
+
+    $text = fn (Closure $style, string $value = "Hello\nWorld", int $x = 60, int $y = 70) => fn (Backend $d) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $d)
+        ->line($x - 8, $y, $x + 8, $y, fn (Line $line) => $line->color(Color::from('#e0457b')))
+        ->line($x, $y - 8, $x, $y + 8, fn (Line $line) => $line->color(Color::from('#e0457b')))
+        ->text($value, $x, $y, fn (Text $t) => $style($t->size($size)->color($ink)));
+
+    $fit = fn (Closure $style, string $value = "Hello World\nnew line") => fn (Backend $d) => Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $d)
+        ->rectangle(20, 25, 180, 125, fn (Rectangle $r) => $r->border(1, Color::from('#e0457b')))
+        ->fitText($value, new Size(160, 100, new Point(20, 25)), fn (Text $t) => $style($t->size($size)->color($ink)));
+
+    // every alignment, each placing its own point of the text on a cross
+    $alignments = function (Backend $d) use ($ink) {
+        $image = Image::canvas(SHOWCASE_DEMO_WIDTH, SHOWCASE_DEMO_HEIGHT, Color::from('#f4f1ea'), $d);
+        $positions = [
+            [Position::TOP_LEFT, 'TL', 20, 30], [Position::TOP, 'T', 100, 30], [Position::TOP_RIGHT, 'TR', 180, 30],
+            [Position::CENTER_LEFT, 'CL', 20, 75], [Position::CENTER, 'C', 100, 75], [Position::CENTER_RIGHT, 'CR', 180, 75],
+            [Position::BOTTOM_LEFT, 'BL', 20, 120], [Position::BOTTOM, 'B', 100, 120], [Position::BOTTOM_RIGHT, 'BR', 180, 120],
+        ];
+        foreach ($positions as [$align, $label, $x, $y]) {
+            $image->circle(5, $x, $y, fn (Circle $c) => $c->background(Color::from('#e0457b'))->border(0))
+                ->text($label, $x, $y, fn (Text $t) => $t->size(18)->color($ink)->align($align));
+        }
+
+        return $image;
+    };
+
+    $features = [
+        ['text()', 'The defaults: the first baseline starts on x, y', $text(fn (Text $t) => $t)],
+        ['size(40)', 'Font size in pixels', $text(fn (Text $t) => $t->size(40), "Hello\nWorld", 30, 65)],
+        ['color(red)', 'Color of the letters', $text(fn (Text $t) => $t->color(Color::from('#e53e3e')))],
+        ['align()', 'Which point of the text goes on x, y', $alignments],
+        ['angle(30)', 'Turned counter-clockwise around x, y', $text(fn (Text $t) => $t->angle(30), "Hello\nWorld", 100, 75)],
+        ['stroke(2, blue)', 'An outline around the letters', $text(fn (Text $t) => $t->stroke(2, Color::from('#3182ce')))],
+        ['background(yellow)', 'A rectangle behind every line', $text(fn (Text $t) => $t->background(Color::from('#fbd38d')))],
+        ['shadow(3, 3)', 'A copy of the text, offset under it', $text(fn (Text $t) => $t->shadow(3, 3, Color::from('#a0aec0')))],
+        ['interline(2)', 'The space between the lines', $text(fn (Text $t) => $t->interline(2), "Hello\nWorld", 60, 50)],
+    ];
+
+    if ($driver === Backend::GD) {
+        $features[] = ['font(\'5\')', 'One of the five fonts built into GD', $text(fn (Text $t) => $t->font('5'))];
+    }
+    if ($driver === Backend::IMAGICK) {
+        $features[] = ['kerning(4)', 'The space between the letters, in ImageMagick', $text(fn (Text $t) => $t->kerning(4))];
+    }
+
+    return [
+        ...$features,
+        ['fitText()', 'Smaller until it fits the box', $fit(fn (Text $t) => $t, "Hello World and more words\nnew line")],
+        ['fitText(): align()', 'The lines aligned in the box', $fit(fn (Text $t) => $t->align(Position::CENTER))],
+        ['fitText(): wrap()', 'Lines broken between words', $fit(fn (Text $t) => $t->wrap(), "Hello World and more words\nnew line")],
+        ['fitText(): fit(max: 48)', 'Bigger as long as it fits', $fit(fn (Text $t) => $t->fit(max: 48))],
+        ['fitText(): fit(min: 28)', 'Never smaller than the min', $fit(fn (Text $t) => $t->fit(min: 28), "Hello World and more words\nnew line")],
+        ['fitText(): interline(2)', 'The height of the lines', $fit(fn (Text $t) => $t->interline(2))],
+        ['fitText(): baselinePosition(0.5)', 'Where the baseline sits in its line', $fit(fn (Text $t) => $t->baselinePosition(0.5))],
+        ['fitText(): angle(20)', 'Every line turned on its baseline', $fit(fn (Text $t) => $t->angle(20))],
+    ];
+}
+
+/**
+ * Draw a board: a title, and a grid of cards with an example and a caption each.
+ *
+ * @param list<array{string, string, Closure(Backend): Image}> $features
+ */
+function showcaseBoard(Backend $driver, string $title, string $subtitle, array $features, int $columns = SHOWCASE_COLUMNS): Image
+{
+    $rows = (int) ceil(count($features) / $columns);
     $cardWidth = SHOWCASE_DEMO_WIDTH + 2 * SHOWCASE_PADDING;
     $cardHeight = SHOWCASE_DEMO_HEIGHT + SHOWCASE_CAPTION_HEIGHT + 2 * SHOWCASE_PADDING;
-    $width = 2 * SHOWCASE_MARGIN + SHOWCASE_COLUMNS * $cardWidth + (SHOWCASE_COLUMNS - 1) * SHOWCASE_GAP;
+    $width = 2 * SHOWCASE_MARGIN + $columns * $cardWidth + ($columns - 1) * SHOWCASE_GAP;
     $height = SHOWCASE_HEADER + SHOWCASE_MARGIN + $rows * $cardHeight + ($rows - 1) * SHOWCASE_GAP;
 
     $board = Image::canvas($width, $height, Color::from('#e8e8ec'), $driver)
-        ->text('ImageZen', SHOWCASE_MARGIN, 62, fn (Text $t) => $t->size(44)->color(Color::from('#1a202c')))
-        ->text('Every feature, drawn with ' . $driver->name(), SHOWCASE_MARGIN, 92, fn (Text $t) => $t->size(18)->color(Color::from('#718096')));
+        ->text($title, SHOWCASE_MARGIN, 62, fn (Text $t) => $t->size(44)->color(Color::from('#1a202c')))
+        ->text("$subtitle, drawn with {$driver->name()}", SHOWCASE_MARGIN, 92, fn (Text $t) => $t->size(18)->color(Color::from('#718096')));
 
     foreach ($features as $i => [$name, $description, $demo]) {
-        $left = SHOWCASE_MARGIN + ($i % SHOWCASE_COLUMNS) * ($cardWidth + SHOWCASE_GAP);
-        $top = SHOWCASE_HEADER + intdiv($i, SHOWCASE_COLUMNS) * ($cardHeight + SHOWCASE_GAP);
+        $left = SHOWCASE_MARGIN + ($i % $columns) * ($cardWidth + SHOWCASE_GAP);
+        $top = SHOWCASE_HEADER + intdiv($i, $columns) * ($cardHeight + SHOWCASE_GAP);
 
         // the card, with the area of the example
         $board->rectangle($left, $top, $left + $cardWidth - 1, $top + $cardHeight - 1, fn (Rectangle $r) => $r->background(Color::white())->border(1, Color::from('#cbd5e0')))
@@ -152,7 +222,18 @@ it('draws a board of every feature', function ($driver) {
     // a JPEG keeps the snapshot of a board of photos small
     [$out, $expected] = prepare($this, 'showcase', $driver, 'jpg');
 
-    showcaseBoard($driver)->save($out, Format::JPG, 85);
+    showcaseBoard($driver, 'ImageZen', 'Every feature', showcaseFeatures())->save($out, Format::JPG, 85);
+
+    expect($out)
+        ->toBeFile()
+        ->imageSimilarTo($expected);
+    unlink($out);
+})->with('drivers');
+
+it('draws a board of every text feature', function ($driver) {
+    [$out, $expected] = prepare($this, 'showcase_text', $driver, 'jpg');
+
+    showcaseBoard($driver, 'Text', 'Every feature of text() and fitText()', showcaseTextFeatures($driver), 6)->save($out, Format::JPG, 85);
 
     expect($out)
         ->toBeFile()
