@@ -1,0 +1,43 @@
+---
+sidebar_position: 56
+_modified_: true
+---
+# `metadata()`
+
+```php
+->metadata(): array
+```
+
+Retrieve all the metadata of the image at once: its Exif data, its IPTC data and its XMP packet.
+
+Like [`exif()`](./exif.md) and [`iptc()`](./iptc.md), it reads the file the image was loaded from, so it only works on
+images loaded from a local path: for any other image every kind comes back empty. The changes you make to the image,
+[`stripMetadata()`](./stripMetadata.md) included, do not change what it returns. It needs PHP's `exif` extension:
+without it, `metadata()` throws a `RuntimeException`.
+
+## Parameters
+
+_This method has no parameters._
+
+## Returns
+
+`array`: always these three keys:
+
+- `exif`: an array, what [`exif()`](./exif.md) returns. Empty when the file has no Exif data.
+- `iptc`: an array, what [`iptc()`](./iptc.md) returns. Empty when the file has no IPTC data.
+- `xmp`: a string, the XMP packet as XML, from `<x:xmpmeta` to `</x:xmpmeta>`. `null` when the file has none.
+
+## Example
+
+```php
+use SergiX44\ImageZen\Image;
+
+$metadata = Image::make('path/to/photo.jpg')->metadata();
+
+$metadata['exif']['Model'] ?? null;         // "Pixel 9"
+$metadata['iptc']['AuthorByline'] ?? null;  // "Jane Doe"
+
+if ($metadata['xmp'] !== null) {
+    $xmp = simplexml_load_string($metadata['xmp']); // read it with any XML parser
+}
+```

@@ -31,8 +31,8 @@ $image = Image::make('photos/beach.jpg', Backend::IMAGICK);
 - When the source cannot be decoded, `make()` throws a `CannotLoadImageException`.
 - When the backend is not installed, it throws a `RuntimeException`.
 - Only images loaded from a local file remember where they came from: [`basePath()`](./alterations/basePath.md)
-  returns that path, and [`exif()`](./alterations/exif.md) and [`iptc()`](./alterations/iptc.md) read the metadata
-  from that file.
+  returns that path, and [`metadata()`](./alterations/metadata.md), [`exif()`](./alterations/exif.md) and
+  [`iptc()`](./alterations/iptc.md) read the metadata from that file.
 
 ## Creating a blank image
 
@@ -103,6 +103,24 @@ Image::canvas($logo->width(), $logo->height(), Color::white())
     ->insert($logo)
     ->save('logo.jpg', Format::JPG);
 ```
+
+### Metadata
+
+Imagick and libvips save the image with the metadata of the file it was loaded from: its Exif, IPTC and XMP data,
+comments and color profile. GD drops all of it when it loads an image. To save without metadata on every backend, call
+[`stripMetadata()`](./alterations/stripMetadata.md):
+
+```php
+use SergiX44\ImageZen\Format;
+use SergiX44\ImageZen\Image;
+
+Image::make('photos/beach.jpg')
+    ->orientate()     // the Exif orientation goes with the metadata
+    ->stripMetadata()
+    ->save('public/beach.jpg', Format::JPG);
+```
+
+To read the metadata instead, see [`metadata()`](./alterations/metadata.md).
 
 ## Format of the source
 

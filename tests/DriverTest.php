@@ -7,6 +7,7 @@ use SergiX44\ImageZen\Draws\Position;
 use SergiX44\ImageZen\Draws\Size;
 use SergiX44\ImageZen\Draws\Text;
 use SergiX44\ImageZen\Draws\TrimFrom;
+use SergiX44\ImageZen\Format;
 use SergiX44\ImageZen\Image;
 use SergiX44\ImageZen\Shapes\Circle;
 use SergiX44\ImageZen\Shapes\Ellipse;
@@ -561,6 +562,78 @@ it('returns no iptc data for an image not loaded from a file', function ($driver
     expect($image->iptc())->toBe([])
         ->and($image->iptc('AuthorByline'))->toBeNull();
 })->with('drivers', 'exif');
+
+it('can get all the metadata of an image', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $metadata = Image::make($file, $driver)->metadata();
+
+    expect($metadata)->toHaveKeys(['exif', 'iptc', 'xmp'])
+        ->and($metadata['exif']['Artist'])->toBe('Oliver Vogel')
+        ->and($metadata['iptc']['AuthorByline'])->toBe('Oliver Vogel')
+        ->and($metadata['xmp'])
+        ->toStartWith('<x:xmpmeta ')
+        ->toEndWith('</x:xmpmeta>')
+        ->toContain('xmp:CreatorTool="Adobe Photoshop CS6 (Macintosh)"');
+})->with('drivers', 'exif');
+
+it('returns no metadata for an image without it', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    expect(Image::make($file, $driver)->metadata())->toBe(['exif' => [], 'iptc' => [], 'xmp' => null]);
+})->with('drivers', 'tile');
+
+it('returns no metadata for an image not loaded from a file', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    $image = Image::make(file_get_contents($file), $driver);
+
+    expect($image->metadata())->toBe(['exif' => [], 'iptc' => [], 'xmp' => null]);
+})->with('drivers', 'exif');
+
+it('can save an image without its metadata', function ($driver, $file) {
+    [$out] = prepare($this, 'exif_stripped', $driver, 'jpg');
+
+    Image::make($file, $driver)
+        ->stripMetadata()
+        ->save($out, Format::JPG);
+
+    $metadata = Image::make($out, $driver)->metadata();
+
+    // PHP still reports the file itself (FileName, FileSize...) for a JPEG without Exif data
+    expect($metadata['exif']['SectionsFound'] ?? '')->not->toContain('IFD0')->not->toContain('EXIF')
+        ->and($metadata['exif'])->not->toHaveKey('Artist')
+        ->and($metadata['iptc'])->toBe([])
+        ->and($metadata['xmp'])->toBeNull();
+    unlink($out);
+})->with('drivers', 'exif');
+
+it('keeps the metadata when saving without stripping it', function ($driver, $file) {
+    [$out] = prepare($this, 'exif_kept', $driver, 'jpg');
+
+    Image::make($file, $driver)->save($out, Format::JPG);
+
+    $metadata = Image::make($out, $driver)->metadata();
+
+    expect($metadata['exif']['Artist'])->toBe('Oliver Vogel')
+        ->and($metadata['iptc']['AuthorByline'])->toBe('Oliver Vogel')
+        ->and($metadata['xmp'])->toContain('xmp:CreatorTool="Adobe Photoshop CS6 (Macintosh)"');
+    unlink($out);
+})->with([[Backend::IMAGICK], [Backend::VIPS]], 'exif');
+
+it('still reads the original metadata after stripping it', function ($driver, $file) {
+    prepare($this, '_', $driver);
+
+    // stored as 60x30 with an Exif orientation of 6
+    $image = Image::make($file, $driver)->stripMetadata();
+
+    expect($image->exif('Orientation'))->toBe('6');
+
+    $image->orientate();
+
+    expect($image->width())->toBe(30)
+        ->and($image->height())->toBe(60);
+})->with('drivers', 'orientation');
 
 it('leaves an upright image unchanged when orientating', function ($driver, $file) {
     prepare($this, '_', $driver);
